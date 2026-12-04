@@ -1,4 +1,4 @@
-name: Sincronizar Excel para JSON
+name: Receber Reservas do Power Automate
 
 on:
   issues:
@@ -9,35 +9,28 @@ permissions:
   issues: write
 
 jobs:
-  atualizar-json:
-    if: contains(github.event.issue.labels.*.name, 'sync-excel') || contains(github.event.issue.labels.*.name, 'sync-espacos')
+  salvar-json:
+    if: github.event.issue.title == 'sync-excel'
     runs-on: ubuntu-latest
-
     steps:
       - name: Baixar repositório
         uses: actions/checkout@v4
 
-      - name: Gravar arquivo JSON
+      - name: Gravar reservas.json
         env:
-          ISSUE_BODY: ${{ github.event.issue.body }}
-          IS_ESPACOS: ${{ contains(github.event.issue.labels.*.name, 'sync-espacos') }}
+          DADOS_JSON: ${{ github.event.issue.body }}
         run: |
-          if [ "$IS_ESPACOS" = "true" ]; then
-            ARQUIVO="espacos.json"
-          else
-            ARQUIVO="reservas.json"
-          fi
-          printf '%s' "$ISSUE_BODY" > "$ARQUIVO"
+          printf '%s' "$DADOS_JSON" > reservas.json
 
-      - name: Commit e Push
+      - name: Salvar no repositório
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add reservas.json espacos.json 2>/dev/null || git add *.json
-          git diff --staged --quiet || git commit -m "Atualiza base via Power Automate"
+          git add reservas.json
+          git commit -m "Atualiza reservas.json via Power Automate" || exit 0
           git push
 
-      - name: Fechar Issue
+      - name: Fechar issue temporária
         uses: actions/github-script@v7
         with:
           script: |
