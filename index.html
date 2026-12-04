@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Reservas de Notebooks e iPads — Consulta ao Vivo</title>
+  <title>Reservas — Notebooks, iPads e Espaços</title>
   <style>
     :root {
       --azul: #003366;
@@ -17,7 +17,7 @@
     body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--texto); margin: 0; padding: 16px; }
     .container { max-width: 1320px; margin: auto; background: #fff; padding: 22px; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
     
-    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 2px solid var(--azul); padding-bottom: 14px; margin-bottom: 16px; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 2px solid var(--azul); padding-bottom: 14px; margin-bottom: 14px; }
     h1 { margin: 0; font-size: 1.35rem; color: var(--azul); }
     .meta-info { font-size: 0.84rem; color: #555; margin-top: 5px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .pill-live { background: #d1fae5; color: #065f46; padding: 3px 9px; border-radius: 999px; font-weight: 600; font-size: 0.78rem; }
@@ -29,6 +29,11 @@
     .btn:hover { opacity: 0.92; }
     .btn-reservar { background: var(--verde); }
     .btn-sec { background: #64748b; }
+
+    /* Abas de Navegação */
+    .tabs-bar { display: flex; gap: 8px; margin-bottom: 16px; border-bottom: 1px solid var(--borda); padding-bottom: 10px; }
+    .tab-btn { padding: 9px 16px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc; color: #475569; font-weight: 700; font-size: 0.9rem; cursor: pointer; }
+    .tab-btn.ativo { background: var(--azul); color: #fff; border-color: var(--azul); }
 
     /* Barra de Filtros */
     .filtros-box { background: var(--azul-claro); padding: 12px; border-radius: 8px; margin-bottom: 16px; }
@@ -67,7 +72,9 @@
     tr:hover { background: #f8fafc; }
     .tag-nb { background: #dbeafe; color: #1e40af; padding: 2px 7px; border-radius: 4px; font-weight: 600; font-size: 0.8rem; }
     .tag-ipad { background: #f3e8ff; color: #6b21a8; padding: 2px 7px; border-radius: 4px; font-weight: 600; font-size: 0.8rem; }
+    .tag-espaco { background: #fef3c7; color: #92400e; padding: 2px 8px; border-radius: 4px; font-weight: 600; font-size: 0.82rem; }
     .vazio { text-align: center; padding: 28px; color: #64748b; }
+    .oculto { display: none !important; }
 
     /* Responsividade Tablet e Celular */
     @media (max-width: 1024px) {
@@ -80,6 +87,8 @@
       h1 { font-size: 1.12rem; }
       .acoes-topo { width: 100%; }
       .acoes-topo .btn { flex: 1; text-align: center; font-size: 0.84rem; padding: 9px 10px; min-height: 42px; }
+      .tabs-bar { display: grid; grid-template-columns: 1fr 1fr; }
+      .tab-btn { text-align: center; padding: 10px 8px; font-size: 0.86rem; }
 
       .filtros-box input[type="date"],
       .filtros-box input[type="text"],
@@ -128,7 +137,7 @@
 <div class="container">
   <header>
     <div>
-      <h1>Reservas — Notebooks e iPads</h1>
+      <h1>Reservas — Notebooks, iPads e Espaços</h1>
       <div class="meta-info">
         <span id="statusBadge" class="pill-live">Conectando...</span>
         <span id="badgeJanela" class="pill-periodo"></span>
@@ -141,24 +150,36 @@
     </div>
   </header>
 
+  <div class="tabs-bar">
+    <button type="button" class="tab-btn ativo" id="tabEquip" onclick="trocarAba('equipamentos')">Notebooks e iPads</button>
+    <button type="button" class="tab-btn" id="tabEspacos" onclick="trocarAba('espacos')">Espaços</button>
+  </div>
+
   <div class="filtros-box">
     <div class="filtros-principais">
-      <input type="date" id="filtroData" title="Selecione a data para consultar disponibilidade">
+      <input type="date" id="filtroData" title="Selecione a data para consultar">
       <button type="button" class="btn" onclick="filtrarHoje()">Hoje</button>
       <button type="button" class="btn btn-toggle-filtros" onclick="alternarFiltrosMobile()">Filtros ▾</button>
     </div>
 
     <div class="filtros-extras" id="filtrosExtras">
-      <select id="filtroDisp">
+      <!-- Filtros exclusivos de Equipamentos -->
+      <select id="filtroDisp" class="grp-equip">
         <option value="">Todos os Dispositivos</option>
         <option value="Notebooks">Notebooks</option>
         <option value="Ipads">iPads</option>
       </select>
-      <select id="filtroTurno">
+      <select id="filtroTurno" class="grp-equip">
         <option value="">Todos os Turnos</option>
         <option value="Manhã">Manhã</option>
         <option value="Tarde">Tarde</option>
       </select>
+
+      <!-- Filtro exclusivo de Espaços -->
+      <select id="filtroEspaco" class="grp-espaco oculto">
+        <option value="">Todos os Espaços</option>
+      </select>
+
       <input type="text" id="filtroTexto" placeholder="Buscar professor ou período...">
       <label class="check-label">
         <input type="checkbox" id="apenasFuturos" checked> Apenas hoje em diante
@@ -167,13 +188,17 @@
     </div>
   </div>
 
-  <div class="disp-header">
-    <h2 id="tituloDisponibilidade">Notebooks disponíveis</h2>
-    <span class="disp-legenda">Máx.: <strong>28 notebooks</strong> por período/turno</span>
+  <!-- Painel de disponibilidade (Notebooks) -->
+  <div id="blocoDisponibilidade">
+    <div class="disp-header">
+      <h2 id="tituloDisponibilidade">Notebooks livres</h2>
+      <span class="disp-legenda">Máx.: <strong>28 notebooks</strong> por período/turno</span>
+    </div>
+    <div class="periodos-grid" id="painelPeriodos"></div>
   </div>
-  <div class="periodos-grid" id="painelPeriodos"></div>
 
-  <div class="table-wrap">
+  <!-- Tabela Equipamentos -->
+  <div class="table-wrap" id="wrapEquipamentos">
     <table>
       <thead>
         <tr>
@@ -189,18 +214,59 @@
       </tbody>
     </table>
   </div>
+
+  <!-- Tabela Espaços -->
+  <div class="table-wrap oculto" id="wrapEspacos">
+    <table>
+      <thead>
+        <tr>
+          <th>Data</th>
+          <th>Horário</th>
+          <th>Espaço</th>
+          <th>Solicitante</th>
+        </tr>
+      </thead>
+      <tbody id="corpoTabelaEspacos">
+        <tr><td colspan="4" class="vazio">Carregando reservas de espaços...</td></tr>
+      </tbody>
+    </table>
+  </div>
 </div>
 
 <script>
-  const DADOS_URL = './reservas.json';
+  const URL_EQUIPAMENTOS = './reservas.json';
+  const URL_ESPACOS = './espacos.json';
   const INTERVALO_SEGUNDOS = 60;
   const MAX_NOTEBOOKS_PERIODO = 28;
   const MESES_A_FRENTE = 2;
 
+  let abaAtual = 'equipamentos';
   let baseReservas = [];
+  let baseEspacos = [];
 
   function alternarFiltrosMobile() {
     document.getElementById('filtrosExtras').classList.toggle('aberto');
+  }
+
+  function trocarAba(aba) {
+    abaAtual = aba;
+    const ehEquip = aba === 'equipamentos';
+
+    document.getElementById('tabEquip').classList.toggle('ativo', ehEquip);
+    document.getElementById('tabEspacos').classList.toggle('ativo', !ehEquip);
+
+    document.querySelectorAll('.grp-equip').forEach(el => el.classList.toggle('oculto', !ehEquip));
+    document.querySelectorAll('.grp-espaco').forEach(el => el.classList.toggle('oculto', ehEquip));
+
+    document.getElementById('blocoDisponibilidade').classList.toggle('oculto', !ehEquip);
+    document.getElementById('wrapEquipamentos').classList.toggle('oculto', !ehEquip);
+    document.getElementById('wrapEspacos').classList.toggle('oculto', ehEquip);
+
+    document.getElementById('filtroTexto').placeholder = ehEquip
+      ? 'Buscar professor ou período...'
+      : 'Buscar professor, espaço ou horário...';
+
+    renderizar();
   }
 
   function dataParaISO(dt) {
@@ -230,24 +296,53 @@
     return `${dia}/${mes}/${ano}`;
   }
 
-  function normalizarData(valor) {
+  function normalizarDataHora(valor) {
     if (!valor) return null;
+
     if (typeof valor === 'number') {
-      const d = new Date(Math.round((valor - 25569) * 86400 * 1000) + 12 * 3600 * 1000);
+      const totalMs = Math.round((valor - 25569) * 86400 * 1000);
+      const d = new Date(totalMs);
       const ano = d.getUTCFullYear();
       const mes = String(d.getUTCMonth() + 1).padStart(2, '0');
       const dia = String(d.getUTCDate()).padStart(2, '0');
-      return { iso: `${ano}-${mes}-${dia}`, br: `${dia}/${mes}/${ano}` };
+      const hh = String(d.getUTCHours()).padStart(2, '0');
+      const mm = String(d.getUTCMinutes()).padStart(2, '0');
+      const hora = (hh === '00' && mm === '00') ? '' : `${hh}:${mm}`;
+      return { iso: `${ano}-${mes}-${dia}`, br: `${dia}/${mes}/${ano}`, hora };
     }
+
     if (typeof valor === 'string') {
-      const limpo = valor.trim().split('T')[0].split(' ')[0];
-      if (limpo.includes('/')) {
-        const [dia, mes, ano] = limpo.split('/');
-        return { iso: `${ano}-${mes.padStart(2,'0')}-${dia.padStart(2,'0')}`, br: `${dia.padStart(2,'0')}/${mes.padStart(2,'0')}/${ano}` };
+      const str = valor.trim();
+      let dataParte = '';
+      let horaParte = '';
+
+      if (str.includes('T')) {
+        const [d, h] = str.split('T');
+        dataParte = d;
+        const hhmm = (h || '').slice(0, 5);
+        horaParte = (hhmm && hhmm !== '00:00') ? hhmm : '';
+      } else {
+        const partes = str.split(/\s+/);
+        dataParte = partes[0];
+        horaParte = partes.slice(1).join(' ').trim();
+        if (horaParte === '00:00' || horaParte === '00:00:00') horaParte = '';
       }
-      if (limpo.includes('-')) {
-        const [ano, mes, dia] = limpo.split('-');
-        return { iso: `${ano}-${mes.padStart(2,'0')}-${dia.padStart(2,'0')}`, br: `${dia.padStart(2,'0')}/${mes.padStart(2,'0')}/${ano}` };
+
+      if (dataParte.includes('/')) {
+        const [dia, mes, ano] = dataParte.split('/');
+        return {
+          iso: `${ano}-${mes.padStart(2, '0')}-${dia.padStart(2, '0')}`,
+          br: `${dia.padStart(2, '0')}/${mes.padStart(2, '0')}/${ano}`,
+          hora: horaParte
+        };
+      }
+      if (dataParte.includes('-')) {
+        const [ano, mes, dia] = dataParte.split('-');
+        return {
+          iso: `${ano}-${mes.padStart(2, '0')}-${dia.padStart(2, '0')}`,
+          br: `${dia.padStart(2, '0')}/${mes.padStart(2, '0')}/${ano}`,
+          hora: horaParte
+        };
       }
     }
     return null;
@@ -262,18 +357,29 @@
       `Período: ${formatarISOparaBR(inicioISO)} a ${formatarISOparaBR(fimISO)}`;
   }
 
+  function preencherSelectEspacos() {
+    const select = document.getElementById('filtroEspaco');
+    const valorAtual = select.value;
+    const unicos = [...new Set(baseEspacos.map(e => e.espaco).filter(Boolean))].sort();
+    select.innerHTML = '<option value="">Todos os Espaços</option>' +
+      unicos.map(nome => `<option value="${nome}">${nome}</option>`).join('');
+    if (unicos.includes(valorAtual)) select.value = valorAtual;
+  }
+
   async function carregarDados() {
     aplicarLimitesCalendario();
     const { inicioISO, fimISO } = limitesJanelaMeses();
+    const ts = Date.now();
 
-    try {
-      const resp = await fetch(`${DADOS_URL}?t=${Date.now()}`, { cache: 'no-store' });
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const linhas = await resp.json();
+    const [resEquip, resEsp] = await Promise.allSettled([
+      fetch(`${URL_EQUIPAMENTOS}?t=${ts}`, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error(); return r.json(); }),
+      fetch(`${URL_ESPACOS}?t=${ts}`, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error(); return r.json(); })
+    ]);
 
-      baseReservas = linhas
+    if (resEquip.status === 'fulfilled') {
+      baseReservas = resEquip.value
         .map(r => {
-          const dt = normalizarData(r.data);
+          const dt = normalizarDataHora(r.data);
           return {
             dataISO: dt ? dt.iso : '',
             dataBR: dt ? dt.br : '',
@@ -286,17 +392,36 @@
         })
         .filter(item => item.dataISO >= inicioISO && item.dataISO <= fimISO)
         .sort((a, b) => a.dataISO.localeCompare(b.dataISO) || a.turno.localeCompare(b.turno) || a.periodo.localeCompare(b.periodo));
+    }
 
-      renderizar();
+    if (resEsp.status === 'fulfilled') {
+      baseEspacos = resEsp.value
+        .map(r => {
+          const dt = normalizarDataHora(r.data);
+          return {
+            dataISO: dt ? dt.iso : '',
+            dataBR: dt ? dt.br : '',
+            hora: dt ? dt.hora : '',
+            espaco: String(r.espaco || '').trim(),
+            solicitante: String(r.solicitante || '').replace('@maristabrasil.org', '').trim()
+          };
+        })
+        .filter(item => item.dataISO >= inicioISO && item.dataISO <= fimISO)
+        .sort((a, b) => a.dataISO.localeCompare(b.dataISO) || a.hora.localeCompare(b.hora) || a.espaco.localeCompare(b.espaco));
+      preencherSelectEspacos();
+    }
+
+    renderizar();
+
+    if (resEquip.status === 'fulfilled' || resEsp.status === 'fulfilled') {
       const hora = new Date().toLocaleTimeString('pt-BR');
       document.getElementById('statusBadge').className = 'pill-live';
       document.getElementById('statusBadge').textContent = 'Sincronizado';
       document.getElementById('ultimaAtualizacao').textContent = `Atualizado às ${hora}`;
-    } catch (err) {
+    } else {
       document.getElementById('statusBadge').className = 'pill-erro';
-      document.getElementById('statusBadge').textContent = 'Aguardando 1ª sincronização';
-      document.getElementById('ultimaAtualizacao').textContent =
-        'Salve uma alteração no Excel para gerar a primeira base.';
+      document.getElementById('statusBadge').textContent = 'Aguardando sincronização';
+      document.getElementById('ultimaAtualizacao').textContent = 'Nenhuma base encontrada ainda.';
     }
   }
 
@@ -321,62 +446,88 @@
 
   function renderizar() {
     const fData = document.getElementById('filtroData').value;
-    const fDisp = document.getElementById('filtroDisp').value.toLowerCase();
-    const fTurno = document.getElementById('filtroTurno').value.toLowerCase();
     const fTexto = document.getElementById('filtroTexto').value.toLowerCase().trim();
     const apenasFuturos = document.getElementById('apenasFuturos').checked;
     const hoje = hojeISO();
 
-    const dataConsulta = fData || hoje;
-    document.getElementById('tituloDisponibilidade').textContent =
-      `Notebooks livres em ${formatarISOparaBR(dataConsulta)}`;
+    if (abaAtual === 'equipamentos') {
+      const fDisp = document.getElementById('filtroDisp').value.toLowerCase();
+      const fTurno = document.getElementById('filtroTurno').value.toLowerCase();
 
-    const periodos = ['1º Período', '2º Período', '3º Período', '4º Período', '5º Período', '6º Período'];
-    const painelPeriodos = document.getElementById('painelPeriodos');
+      const dataConsulta = fData || hoje;
+      document.getElementById('tituloDisponibilidade').textContent =
+        `Notebooks livres em ${formatarISOparaBR(dataConsulta)}`;
 
-    painelPeriodos.innerHTML = periodos.map(p => {
-      const livresManha = calcularDisponiveis(dataConsulta, 'Manhã', p);
-      const livresTarde = calcularDisponiveis(dataConsulta, 'Tarde', p);
+      const periodos = ['1º Período', '2º Período', '3º Período', '4º Período', '5º Período', '6º Período'];
+      document.getElementById('painelPeriodos').innerHTML = periodos.map(p => {
+        const livresManha = calcularDisponiveis(dataConsulta, 'Manhã', p);
+        const livresTarde = calcularDisponiveis(dataConsulta, 'Tarde', p);
 
-      return `<div class="periodo-card">
-        <div class="titulo-periodo">${p}</div>
-        <div class="turno-linha">
-          <span class="turno-nome">Manhã:</span>
-          <span class="badge-disp ${classeBadge(livresManha)}">${livresManha} disp.</span>
-        </div>
-        <div class="turno-linha">
-          <span class="turno-nome">Tarde:</span>
-          <span class="badge-disp ${classeBadge(livresTarde)}">${livresTarde} disp.</span>
-        </div>
-      </div>`;
-    }).join('');
-
-    const filtrados = baseReservas.filter(r => {
-      if (fData && r.dataISO !== fData) return false;
-      if (!fData && apenasFuturos && r.dataISO < hoje) return false;
-      if (fDisp && r.dispositivo.toLowerCase() !== fDisp) return false;
-      if (fTurno && r.turno.toLowerCase() !== fTurno) return false;
-      if (fTexto) {
-        const busca = `${r.solicitante} ${r.periodo}`.toLowerCase();
-        if (!busca.includes(fTexto)) return false;
-      }
-      return true;
-    });
-
-    const tbody = document.getElementById('corpoTabela');
-    if (filtrados.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="5" class="vazio">Nenhuma reserva encontrada para os filtros selecionados.</td></tr>';
-    } else {
-      tbody.innerHTML = filtrados.map(r => {
-        const tagClass = r.dispositivo.toLowerCase().includes('ipad') ? 'tag-ipad' : 'tag-nb';
-        return `<tr>
-          <td class="col-data"><strong>${r.dataBR}</strong></td>
-          <td class="col-horario">${r.turno} • ${r.periodo}</td>
-          <td class="col-disp"><span class="${tagClass}">${r.dispositivo}</span></td>
-          <td class="col-qtd"><strong>${r.qtd} unid.</strong></td>
-          <td class="col-prof">Prof.: ${r.solicitante}</td>
-        </tr>`;
+        return `<div class="periodo-card">
+          <div class="titulo-periodo">${p}</div>
+          <div class="turno-linha">
+            <span class="turno-nome">Manhã:</span>
+            <span class="badge-disp ${classeBadge(livresManha)}">${livresManha} disp.</span>
+          </div>
+          <div class="turno-linha">
+            <span class="turno-nome">Tarde:</span>
+            <span class="badge-disp ${classeBadge(livresTarde)}">${livresTarde} disp.</span>
+          </div>
+        </div>`;
       }).join('');
+
+      const filtrados = baseReservas.filter(r => {
+        if (fData && r.dataISO !== fData) return false;
+        if (!fData && apenasFuturos && r.dataISO < hoje) return false;
+        if (fDisp && r.dispositivo.toLowerCase() !== fDisp) return false;
+        if (fTurno && r.turno.toLowerCase() !== fTurno) return false;
+        if (fTexto) {
+          const busca = `${r.solicitante} ${r.periodo}`.toLowerCase();
+          if (!busca.includes(fTexto)) return false;
+        }
+        return true;
+      });
+
+      const tbody = document.getElementById('corpoTabela');
+      if (filtrados.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="vazio">Nenhuma reserva encontrada para os filtros selecionados.</td></tr>';
+      } else {
+        tbody.innerHTML = filtrados.map(r => {
+          const tagClass = r.dispositivo.toLowerCase().includes('ipad') ? 'tag-ipad' : 'tag-nb';
+          return `<tr>
+            <td class="col-data"><strong>${r.dataBR}</strong></td>
+            <td class="col-horario">${r.turno} • ${r.periodo}</td>
+            <td class="col-disp"><span class="${tagClass}">${r.dispositivo}</span></td>
+            <td class="col-qtd"><strong>${r.qtd} unid.</strong></td>
+            <td class="col-prof">Prof.: ${r.solicitante}</td>
+          </tr>`;
+        }).join('');
+      }
+    } else {
+      const fEspaco = document.getElementById('filtroEspaco').value;
+
+      const filtradosEsp = baseEspacos.filter(r => {
+        if (fData && r.dataISO !== fData) return false;
+        if (!fData && apenasFuturos && r.dataISO < hoje) return false;
+        if (fEspaco && r.espaco !== fEspaco) return false;
+        if (fTexto) {
+          const busca = `${r.solicitante} ${r.espaco} ${r.hora}`.toLowerCase();
+          if (!busca.includes(fTexto)) return false;
+        }
+        return true;
+      });
+
+      const tbodyEsp = document.getElementById('corpoTabelaEspacos');
+      if (filtradosEsp.length === 0) {
+        tbodyEsp.innerHTML = '<tr><td colspan="4" class="vazio">Nenhuma reserva de espaço encontrada para os filtros selecionados.</td></tr>';
+      } else {
+        tbodyEsp.innerHTML = filtradosEsp.map(r => `<tr>
+          <td class="col-data"><strong>${r.dataBR}</strong></td>
+          <td class="col-horario">${r.hora || 'Dia todo / Não inf.'}</td>
+          <td class="col-disp"><span class="tag-espaco">${r.espaco}</span></td>
+          <td class="col-prof">Prof.: ${r.solicitante}</td>
+        </tr>`).join('');
+      }
     }
   }
 
@@ -389,6 +540,7 @@
     document.getElementById('filtroData').value = '';
     document.getElementById('filtroDisp').value = '';
     document.getElementById('filtroTurno').value = '';
+    document.getElementById('filtroEspaco').value = '';
     document.getElementById('filtroTexto').value = '';
     document.getElementById('apenasFuturos').checked = true;
     renderizar();
@@ -397,7 +549,7 @@
   aplicarLimitesCalendario();
   document.getElementById('filtroData').value = hojeISO();
 
-  ['filtroData', 'filtroDisp', 'filtroTurno', 'apenasFuturos'].forEach(id =>
+  ['filtroData', 'filtroDisp', 'filtroTurno', 'filtroEspaco', 'apenasFuturos'].forEach(id =>
     document.getElementById(id).addEventListener('change', renderizar)
   );
   document.getElementById('filtroTexto').addEventListener('input', renderizar);
