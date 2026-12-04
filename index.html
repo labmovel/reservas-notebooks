@@ -27,7 +27,6 @@
     .btn { padding: 9px 14px; border: none; border-radius: 7px; font-size: 0.86rem; font-weight: 600; cursor: pointer; background: var(--azul); color: #fff; min-height: 38px; }
     .btn:hover { opacity: 0.92; }
     .btn-sec { background: #64748b; }
-    .btn-outline { background: #fff; color: var(--azul); border: 1px solid var(--azul); display: inline-flex; align-items: center; justify-content: center; }
 
     /* Barra de Filtros */
     .filtros-box { background: var(--azul-claro); padding: 12px; border-radius: 8px; margin-bottom: 16px; }
@@ -117,7 +116,6 @@
         align-items: center;
       }
       tbody td { padding: 0; border: none; }
-      /* Linha 1: Data + Turno + Período (esq) | Dispositivo + Qtd (dir) */
       td.col-data { grid-column: 1; font-size: 0.88rem; color: var(--azul); }
       td.col-disp { grid-column: 2; text-align: right; }
       td.col-horario { grid-column: 1; font-size: 0.84rem; color: #334155; font-weight: 600; }
@@ -139,11 +137,6 @@
     </div>
     <div class="acoes-topo">
       <button type="button" class="btn" onclick="carregarExcel()">Atualizar</button>
-      <!-- Botão para teste local; pode remover estas 4 linhas quando subir no GitHub -->
-      <label class="btn btn-outline" title="Selecione o arquivo RESERVAS.xlsx do computador para testar">
-        Abrir Excel Local
-        <input type="file" id="inputLocal" accept=".xlsx,.xls" style="display:none" onchange="lerArquivoLocal(event)">
-      </label>
     </div>
   </header>
 
@@ -184,15 +177,14 @@
       <thead>
         <tr>
           <th>Data</th>
-          <th>Turno</th>
-          <th>Período</th>
+          <th>Turno / Período</th>
           <th>Dispositivo</th>
           <th>Qtd</th>
           <th>Solicitante</th>
         </tr>
       </thead>
       <tbody id="corpoTabela">
-        <tr><td colspan="6" class="vazio">Lendo base de dados (Notebooks_v2)...</td></tr>
+        <tr><td colspan="5" class="vazio">Lendo base de dados (Notebooks_v2)...</td></tr>
       </tbody>
     </table>
   </div>
@@ -284,18 +276,10 @@
       processarWorkbook(buffer);
     } catch (err) {
       document.getElementById('statusBadge').className = 'pill-erro';
-      document.getElementById('statusBadge').textContent = 'Modo Local';
+      document.getElementById('statusBadge').textContent = 'Erro de leitura';
       document.getElementById('ultimaAtualizacao').textContent =
-        'Use "Abrir Excel Local" para testar ou suba no GitHub Pages.';
+        'Não foi possível ler RESERVAS.xlsx. Clique em Atualizar.';
     }
-  }
-
-  function lerArquivoLocal(event) {
-    const file = event.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = e => processarWorkbook(e.target.result);
-    reader.readAsArrayBuffer(file);
   }
 
   function calcularDisponiveis(dataISO, turno, periodo) {
@@ -363,7 +347,7 @@
 
     const tbody = document.getElementById('corpoTabela');
     if (filtrados.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="6" class="vazio">Nenhuma reserva encontrada para os filtros selecionados.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="5" class="vazio">Nenhuma reserva encontrada para os filtros selecionados.</td></tr>';
     } else {
       tbody.innerHTML = filtrados.map(r => {
         const tagClass = r.dispositivo.toLowerCase().includes('ipad') ? 'tag-ipad' : 'tag-nb';
