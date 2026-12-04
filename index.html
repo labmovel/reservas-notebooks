@@ -4,7 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Reservas de Notebooks e iPads — Consulta ao Vivo</title>
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --azul: #003366;
@@ -79,7 +78,6 @@
       .acoes-topo { width: 100%; }
       .acoes-topo .btn { flex: 1; text-align: center; font-size: 0.82rem; padding: 8px 10px; }
 
-      /* Evita zoom automático no iOS/Android ao tocar nos campos */
       .filtros-box input[type="date"],
       .filtros-box input[type="text"],
       .filtros-box select { font-size: 16px; min-height: 42px; }
@@ -92,14 +90,12 @@
       .filtros-extras.aberto { display: flex; }
       .filtros-extras select, .filtros-extras input, .filtros-extras button { width: 100%; }
 
-      /* Cartões em 2 colunas (2x3) para caber na tela do celular */
       .periodos-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
       .periodo-card { padding: 9px; }
       .periodo-card .titulo-periodo { font-size: 0.88rem; }
       .turno-linha { font-size: 0.78rem; }
       .badge-disp { padding: 2px 6px; font-size: 0.76rem; }
 
-      /* Transforma cada linha da tabela em um cartão mobile sem rolagem lateral */
       .table-wrap { max-height: none; border: none; overflow: visible; }
       table, thead, tbody, tr, td { display: block; width: 100%; }
       thead { display: none; }
@@ -131,12 +127,12 @@
     <div>
       <h1>Reservas — Notebooks e iPads</h1>
       <div class="meta-info">
-        <span id="statusBadge" class="pill-live">Conectado ao Excel</span>
+        <span id="statusBadge" class="pill-live">Conectando...</span>
         <span id="ultimaAtualizacao">Carregando dados...</span>
       </div>
     </div>
     <div class="acoes-topo">
-      <button type="button" class="btn" onclick="carregarExcel()">Atualizar</button>
+      <button type="button" class="btn" onclick="carregarDados()">Atualizar</button>
     </div>
   </header>
 
@@ -184,15 +180,14 @@
         </tr>
       </thead>
       <tbody id="corpoTabela">
-        <tr><td colspan="5" class="vazio">Lendo base de dados (Notebooks_v2)...</td></tr>
+        <tr><td colspan="5" class="vazio">Carregando reservas...</td></tr>
       </tbody>
     </table>
   </div>
 </div>
 
 <script>
-  const EXCEL_URL = './RESERVAS.xlsx';
-  const NOME_ABA = 'Notebooks_v2';
+  const DADOS_URL = './reservas.json';
   const INTERVALO_SEGUNDOS = 60;
   const MAX_NOTEBOOKS_PERIODO = 28;
 
@@ -216,13 +211,15 @@
 
   function normalizarData(valor) {
     if (!valor) return null;
-    let d;
-    if (valor instanceof Date) {
-      d = new Date(valor.getTime() + 12 * 3600 * 1000);
-    } else if (typeof valor === 'number') {
-      d = new Date(Math.round((valor - 25569) * 86400 * 1000) + 12 * 3600 * 1000);
-    } else if (typeof valor === 'string') {
-      const limpo = valor.trim().split(' ')[0];
+    if (typeof valor === 'number') {
+      const d = new Date(Math.round((valor - 25569) * 86400 * 1000) + 12 * 3600 * 1000);
+      const ano = d.getUTCFullYear();
+      const mes = String(d.getUTCMonth() + 1).padStart(2, '0');
+      const dia = String(d.getUTCDate()).padStart(2, '0');
+      return { iso: `${ano}-${mes}-${dia}`, br: `${dia}/${mes}/${ano}` };
+    }
+    if (typeof valor === 'string') {
+      const limpo = valor.trim().split('T')[0].split(' ')[0];
       if (limpo.includes('/')) {
         const [dia, mes, ano] = limpo.split('/');
         return { iso: `${ano}-${mes.padStart(2,'0')}-${dia.padStart(2,'0')}`, br: `${dia.padStart(2,'0')}/${mes.padStart(2,'0')}/${ano}` };
@@ -231,54 +228,42 @@
         const [ano, mes, dia] = limpo.split('-');
         return { iso: `${ano}-${mes.padStart(2,'0')}-${dia.padStart(2,'0')}`, br: `${dia.padStart(2,'0')}/${mes.padStart(2,'0')}/${ano}` };
       }
-      return null;
     }
-    const ano = d.getUTCFullYear();
-    const mes = String(d.getUTCMonth() + 1).padStart(2, '0');
-    const dia = String(d.getUTCDate()).padStart(2, '0');
-    return { iso: `${ano}-${mes}-${dia}`, br: `${dia}/${mes}/${ano}` };
+    return null;
   }
 
-  function processarWorkbook(arrayBuffer) {
-    const wb = XLSX.read(arrayBuffer, { type: 'array', cellDates: true });
-    const ws = wb.Sheets[NOME_ABA];
-    if (!ws) throw new Error(`Aba "${NOME_ABA}" não encontrada.`);
-
-    const linhas = XLSX.utils.sheet_to_json(ws, { defval: '' });
-    baseReservas = linhas
-      .map(r => {
-        const dt = normalizarData(r['Data Solicitação']);
-        return {
-          dataISO: dt ? dt.iso : '',
-          dataBR: dt ? dt.br : '',
-          turno: String(r['Turno'] || '').trim(),
-          periodo: String(r['Períodos'] || '').trim(),
-          dispositivo: String(r['Tipo de Dispositivo'] || '').trim(),
-          qtd: Number(r['Quantidade']) || 0,
-          solicitante: String(r['Nome'] || '').replace('@maristabrasil.org', '').trim()
-        };
-      })
-      .filter(item => item.dataISO !== '')
-      .sort((a, b) => a.dataISO.localeCompare(b.dataISO) || a.turno.localeCompare(b.turno) || a.periodo.localeCompare(b.periodo));
-
-    renderizar();
-    const hora = new Date().toLocaleTimeString('pt-BR');
-    document.getElementById('statusBadge').className = 'pill-live';
-    document.getElementById('statusBadge').textContent = 'Sincronizado';
-    document.getElementById('ultimaAtualizacao').textContent = `Atualizado às ${hora}`;
-  }
-
-  async function carregarExcel() {
+  async function carregarDados() {
     try {
-      const resp = await fetch(`${EXCEL_URL}?t=${Date.now()}`, { cache: 'no-store' });
+      const resp = await fetch(`${DADOS_URL}?t=${Date.now()}`, { cache: 'no-store' });
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const buffer = await resp.arrayBuffer();
-      processarWorkbook(buffer);
+      const linhas = await resp.json();
+
+      baseReservas = linhas
+        .map(r => {
+          const dt = normalizarData(r.data);
+          return {
+            dataISO: dt ? dt.iso : '',
+            dataBR: dt ? dt.br : '',
+            turno: String(r.turno || '').trim(),
+            periodo: String(r.periodo || '').trim(),
+            dispositivo: String(r.dispositivo || '').trim(),
+            qtd: Number(r.qtd) || 0,
+            solicitante: String(r.solicitante || '').replace('@maristabrasil.org', '').trim()
+          };
+        })
+        .filter(item => item.dataISO !== '')
+        .sort((a, b) => a.dataISO.localeCompare(b.dataISO) || a.turno.localeCompare(b.turno) || a.periodo.localeCompare(b.periodo));
+
+      renderizar();
+      const hora = new Date().toLocaleTimeString('pt-BR');
+      document.getElementById('statusBadge').className = 'pill-live';
+      document.getElementById('statusBadge').textContent = 'Sincronizado';
+      document.getElementById('ultimaAtualizacao').textContent = `Atualizado às ${hora}`;
     } catch (err) {
       document.getElementById('statusBadge').className = 'pill-erro';
-      document.getElementById('statusBadge').textContent = 'Erro de leitura';
+      document.getElementById('statusBadge').textContent = 'Aguardando 1ª sincronização';
       document.getElementById('ultimaAtualizacao').textContent =
-        'Não foi possível ler RESERVAS.xlsx. Clique em Atualizar.';
+        'Salve uma alteração no Excel para gerar a primeira base.';
     }
   }
 
@@ -383,8 +368,8 @@
   );
   document.getElementById('filtroTexto').addEventListener('input', renderizar);
 
-  carregarExcel();
-  setInterval(carregarExcel, INTERVALO_SEGUNDOS * 1000);
+  carregarDados();
+  setInterval(carregarDados, INTERVALO_SEGUNDOS * 1000);
 </script>
 </body>
 </html>
