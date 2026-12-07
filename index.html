@@ -296,19 +296,26 @@
     return `${dia}/${mes}/${ano}`;
   }
 
-  function normalizarDataHora(valor) {
-    if (!valor) return null;
+  function formatarUTCComDesconto(dtUTC, descontarHoras) {
+    const ajustado = new Date(dtUTC.getTime() - descontarHoras * 3600 * 1000);
+    const ano = ajustado.getUTCFullYear();
+    const mes = String(ajustado.getUTCMonth() + 1).padStart(2, '0');
+    const dia = String(ajustado.getUTCDate()).padStart(2, '0');
+    const hh = String(ajustado.getUTCHours()).padStart(2, '0');
+    const mm = String(ajustado.getUTCMinutes()).padStart(2, '0');
+    const hora = (hh === '00' && mm === '00') ? '' : `${hh}:${mm}`;
+    return { iso: `${ano}-${mes}-${dia}`, br: `${dia}/${mes}/${ano}`, hora };
+  }
 
-    if (typeof valor === 'number') {
-      const totalMs = Math.round((valor - 25569) * 86400 * 1000);
-      const d = new Date(totalMs);
-      const ano = d.getUTCFullYear();
-      const mes = String(d.getUTCMonth() + 1).padStart(2, '0');
-      const dia = String(d.getUTCDate()).padStart(2, '0');
-      const hh = String(d.getUTCHours()).padStart(2, '0');
-      const mm = String(d.getUTCMinutes()).padStart(2, '0');
-      const hora = (hh === '00' && mm === '00') ? '' : `${hh}:${mm}`;
-      return { iso: `${ano}-${mes}-${dia}`, br: `${dia}/${mes}/${ano}`, hora };
+  function normalizarDataHora(valor, ehBookingsColunaB = false) {
+    if (!valor) return null;
+    const desconto = ehBookingsColunaB ? 3 : 0;
+
+    // 1. Número serial do Excel (ex.: 46066.7881944444 ou "46066.7881944444")
+    const num = Number(valor);
+    if (!isNaN(num) && String(valor).trim() !== '') {
+      const dtUTC = new Date(Math.round((num - 25569) * 86400 * 1000));
+      return formatarUTCComDesconto(dtUTC, desconto);
     }
 
     if (typeof valor === 'string') {
@@ -319,30 +326,31 @@
       if (str.includes('T')) {
         const [d, h] = str.split('T');
         dataParte = d;
-        const hhmm = (h || '').slice(0, 5);
-        horaParte = (hhmm && hhmm !== '00:00') ? hhmm : '';
+        horaParte = (h || '').slice(0, 5);
       } else {
         const partes = str.split(/\s+/);
         dataParte = partes[0];
-        horaParte = partes.slice(1).join(' ').trim();
-        if (horaParte === '00:00' || horaParte === '00:00:00') horaParte = '';
+        horaParte = (partes[1] || '').slice(0, 5);
       }
 
+      const [hhStr, mmStr] = (horaParte || '00:00').split(':');
+      const hh = Number(hhStr) || 0;
+      const mm = Number(mmStr) || 0;
+
       if (dataParte.includes('/')) {
-        const [dia, mes, ano] = dataParte.split('/');
-        return {
-          iso: `${ano}-${mes.padStart(2, '0')}-${dia.padStart(2, '0')}`,
-          br: `${dia.padStart(2, '0')}/${mes.padStart(2, '0')}/${ano}`,
-          hora: horaParte
-        };
+        const [p1, p2, anoStr] = dataParte.split('/');
+        // Coluna B do Bookings vem em padrão americano (MM/DD/AAAA); outras abas vêm em DD/MM/AAAA
+        const mes = ehBookingsColunaB ? Number(p1) : Number(p2);
+        const dia = ehBookingsColunaB ? Number(p2) : Number(p1);
+        const ano = Number(anoStr);
+        const dtUTC = new Date(Date.UTC(ano, mes - 1, dia, hh, mm, 0));
+        return formatarUTCComDesconto(dtUTC, desconto);
       }
+
       if (dataParte.includes('-')) {
-        const [ano, mes, dia] = dataParte.split('-');
-        return {
-          iso: `${ano}-${mes.padStart(2, '0')}-${dia.padStart(2, '0')}`,
-          br: `${dia.padStart(2, '0')}/${mes.padStart(2, '0')}/${ano}`,
-          hora: horaParte
-        };
+        const [anoStr, mesStr, diaStr] = dataParte.split('-');
+        const dtUTC = new Date(Date.UTC(Number(anoStr), Number(mesStr) - 1, Number(diaStr), hh, mm, 0));
+        return formatarUTCComDesconto(dtUTC, desconto);
       }
     }
     return null;
@@ -379,7 +387,7 @@
     if (resEquip.status === 'fulfilled') {
       baseReservas = resEquip.value
         .map(r => {
-          const dt = normalizarDataHora(r.data);
+          const dt = normalizarDataHora(r.data, false);
           return {
             dataISO: dt ? dt.iso : '',
             dataBR: dt ? dt.br : '',
@@ -397,7 +405,7 @@
     if (resEsp.status === 'fulfilled') {
       baseEspacos = resEsp.value
         .map(r => {
-          const dt = normalizarDataHora(r.data);
+          const dt = normalizarDataHora(r.data, true);
           return {
             dataISO: dt ? dt.iso : '',
             dataBR: dt ? dt.br : '',
