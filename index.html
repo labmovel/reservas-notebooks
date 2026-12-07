@@ -36,17 +36,15 @@
     .tab-btn.ativo { background: var(--azul); color: #fff; border-color: var(--azul); }
 
     /* Barra de Filtros */
-    .filtros-box { background: var(--azul-claro); padding: 12px; border-radius: 8px; margin-bottom: 16px; }
+    .filtros-box { background: var(--azul-claro); padding: 12px; border-radius: 8px; margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     .filtros-principais { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-    .filtros-extras { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
+    .filtros-extras { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     .btn-toggle-filtros { display: none; background: #fff; color: var(--azul); border: 1px solid #cbd5e1; }
 
     .filtros-box input[type="date"],
-    .filtros-box input[type="text"],
     .filtros-box select {
       padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 0.9rem; background: #fff; min-height: 38px;
     }
-    .check-label { font-size: 0.86rem; display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; min-height: 36px; }
 
     /* Grade de Disponibilidade */
     .disp-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 6px; }
@@ -90,17 +88,17 @@
       .tabs-bar { display: grid; grid-template-columns: 1fr 1fr; }
       .tab-btn { text-align: center; padding: 10px 8px; font-size: 0.86rem; }
 
+      .filtros-box { display: block; }
       .filtros-box input[type="date"],
-      .filtros-box input[type="text"],
       .filtros-box select { font-size: 16px; min-height: 42px; }
 
       .filtros-principais { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; }
       .filtros-principais input[type="date"] { width: 100%; }
       .btn-toggle-filtros { display: inline-flex; align-items: center; justify-content: center; }
 
-      .filtros-extras { display: none; flex-direction: column; align-items: stretch; border-top: 1px solid #cbd5e1; padding-top: 10px; }
+      .filtros-extras { display: none; flex-direction: column; align-items: stretch; border-top: 1px solid #cbd5e1; padding-top: 10px; margin-top: 10px; }
       .filtros-extras.aberto { display: flex; }
-      .filtros-extras select, .filtros-extras input, .filtros-extras button { width: 100%; }
+      .filtros-extras select, .filtros-extras button { width: 100%; }
 
       .periodos-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
       .periodo-card { padding: 9px; }
@@ -180,11 +178,7 @@
         <option value="">Todos os Espaços</option>
       </select>
 
-      <input type="text" id="filtroTexto" placeholder="Buscar professor ou período...">
-      <label class="check-label">
-        <input type="checkbox" id="apenasFuturos" checked> Apenas hoje em diante
-      </label>
-      <button type="button" class="btn btn-sec" onclick="limparFiltros()">Ver todo o trimestre</button>
+      <button type="button" class="btn btn-sec" onclick="limparFiltros()">Ver todas as próximas</button>
     </div>
   </div>
 
@@ -262,10 +256,6 @@
     document.getElementById('wrapEquipamentos').classList.toggle('oculto', !ehEquip);
     document.getElementById('wrapEspacos').classList.toggle('oculto', ehEquip);
 
-    document.getElementById('filtroTexto').placeholder = ehEquip
-      ? 'Buscar professor ou período...'
-      : 'Buscar professor, espaço ou horário...';
-
     renderizar();
   }
 
@@ -282,10 +272,10 @@
 
   function limitesJanelaMeses() {
     const agora = new Date();
-    const inicio = new Date(agora.getFullYear(), agora.getMonth(), 1);
+    const inicio = hojeISO();
     const fim = new Date(agora.getFullYear(), agora.getMonth() + MESES_A_FRENTE + 1, 0);
     return {
-      inicioISO: dataParaISO(inicio),
+      inicioISO: inicio,
       fimISO: dataParaISO(fim)
     };
   }
@@ -311,7 +301,6 @@
     if (!valor) return null;
     const desconto = ehBookingsColunaB ? 3 : 0;
 
-    // 1. Número serial do Excel (ex.: 46066.7881944444 ou "46066.7881944444")
     const num = Number(valor);
     if (!isNaN(num) && String(valor).trim() !== '') {
       const dtUTC = new Date(Math.round((num - 25569) * 86400 * 1000));
@@ -339,7 +328,6 @@
 
       if (dataParte.includes('/')) {
         const [p1, p2, anoStr] = dataParte.split('/');
-        // Coluna B do Bookings vem em padrão americano (MM/DD/AAAA); outras abas vêm em DD/MM/AAAA
         const mes = ehBookingsColunaB ? Number(p1) : Number(p2);
         const dia = ehBookingsColunaB ? Number(p2) : Number(p1);
         const ano = Number(anoStr);
@@ -361,6 +349,9 @@
     const inputData = document.getElementById('filtroData');
     inputData.min = inicioISO;
     inputData.max = fimISO;
+    if (inputData.value && inputData.value < inicioISO) {
+      inputData.value = inicioISO;
+    }
     document.getElementById('badgeJanela').textContent =
       `Período: ${formatarISOparaBR(inicioISO)} a ${formatarISOparaBR(fimISO)}`;
   }
@@ -453,10 +444,14 @@
   }
 
   function renderizar() {
-    const fData = document.getElementById('filtroData').value;
-    const fTexto = document.getElementById('filtroTexto').value.toLowerCase().trim();
-    const apenasFuturos = document.getElementById('apenasFuturos').checked;
     const hoje = hojeISO();
+    const inputData = document.getElementById('filtroData');
+    let fData = inputData.value;
+
+    if (fData && fData < hoje) {
+      fData = hoje;
+      inputData.value = hoje;
+    }
 
     if (abaAtual === 'equipamentos') {
       const fDisp = document.getElementById('filtroDisp').value.toLowerCase();
@@ -485,14 +480,10 @@
       }).join('');
 
       const filtrados = baseReservas.filter(r => {
+        if (r.dataISO < hoje) return false;
         if (fData && r.dataISO !== fData) return false;
-        if (!fData && apenasFuturos && r.dataISO < hoje) return false;
         if (fDisp && r.dispositivo.toLowerCase() !== fDisp) return false;
         if (fTurno && r.turno.toLowerCase() !== fTurno) return false;
-        if (fTexto) {
-          const busca = `${r.solicitante} ${r.periodo}`.toLowerCase();
-          if (!busca.includes(fTexto)) return false;
-        }
         return true;
       });
 
@@ -515,13 +506,9 @@
       const fEspaco = document.getElementById('filtroEspaco').value;
 
       const filtradosEsp = baseEspacos.filter(r => {
+        if (r.dataISO < hoje) return false;
         if (fData && r.dataISO !== fData) return false;
-        if (!fData && apenasFuturos && r.dataISO < hoje) return false;
         if (fEspaco && r.espaco !== fEspaco) return false;
-        if (fTexto) {
-          const busca = `${r.solicitante} ${r.espaco} ${r.hora}`.toLowerCase();
-          if (!busca.includes(fTexto)) return false;
-        }
         return true;
       });
 
@@ -549,18 +536,15 @@
     document.getElementById('filtroDisp').value = '';
     document.getElementById('filtroTurno').value = '';
     document.getElementById('filtroEspaco').value = '';
-    document.getElementById('filtroTexto').value = '';
-    document.getElementById('apenasFuturos').checked = true;
     renderizar();
   }
 
   aplicarLimitesCalendario();
   document.getElementById('filtroData').value = hojeISO();
 
-  ['filtroData', 'filtroDisp', 'filtroTurno', 'filtroEspaco', 'apenasFuturos'].forEach(id =>
+  ['filtroData', 'filtroDisp', 'filtroTurno', 'filtroEspaco'].forEach(id =>
     document.getElementById(id).addEventListener('change', renderizar)
   );
-  document.getElementById('filtroTexto').addEventListener('input', renderizar);
 
   carregarDados();
   setInterval(carregarDados, INTERVALO_SEGUNDOS * 1000);
