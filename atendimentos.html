@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Agenda de Atendimentos e Salas · Consulta</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -23,19 +22,6 @@
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
-  <!-- Overlay de Drag & Drop -->
-  <div id="dropOverlay" class="fixed inset-0 bg-indigo-900/70 backdrop-blur-sm z-50 hidden items-center justify-center p-6">
-    <div class="bg-white rounded-2xl p-10 max-w-md w-full text-center shadow-2xl border-2 border-dashed border-indigo-500">
-      <div class="w-16 h-16 bg-indigo-100 text-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
-        <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-        </svg>
-      </div>
-      <h3 class="text-xl font-bold text-slate-900">Solte o arquivo Excel aqui</h3>
-      <p class="text-sm text-slate-500 mt-1">O sistema lerá automaticamente a aba <strong>Plan1</strong>.</p>
-    </div>
-  </div>
-
   <!-- Cabeçalho -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
@@ -47,7 +33,12 @@
         </div>
         <div>
           <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Painel de Atendimentos & Salas</h1>
-          <p id="fileStatus" class="text-xs text-slate-500">Carregando dados...</p>
+          <div class="flex flex-wrap items-center gap-2 mt-0.5">
+            <span id="statusBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">
+              Conectando...
+            </span>
+            <p id="fileStatus" class="text-xs text-slate-500">Carregando dados...</p>
+          </div>
         </div>
       </div>
 
@@ -57,56 +48,20 @@
           ← Reservas
         </a>
 
-        <button onclick="loadData()"
-          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-medium transition"
-          title="Recarregar dados sincronizados do GitHub">
-          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <button type="button" onclick="loadData()"
+          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium shadow-sm transition"
+          title="Recarregar dados sincronizados">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
           </svg>
           <span>Atualizar</span>
-        </button>
-
-        <label class="cursor-pointer inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium shadow-sm transition">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-          </svg>
-          <span class="hidden sm:inline">Importar Excel</span>
-          <input type="file" id="excelInput" accept=".xlsx,.xls,.csv" class="hidden" />
-        </label>
-
-        <button id="btnClearData" onclick="clearStoredData()" class="hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-rose-600 hover:bg-rose-50 text-sm font-medium transition" title="Voltar para dados sincronizados">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-          </svg>
         </button>
       </div>
     </div>
   </header>
 
-  <!-- Tela Inicial (Empty State) -->
-  <main id="emptyState" class="flex-1 flex items-center justify-center p-6">
-    <div class="max-w-lg w-full bg-white rounded-3xl border border-slate-200 p-8 sm:p-10 text-center shadow-sm">
-      <div class="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-5">
-        <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-        </svg>
-      </div>
-      <h2 class="text-xl font-bold text-slate-900">Aguardando sincronização ou planilha</h2>
-      <p class="text-sm text-slate-500 mt-2 leading-relaxed">
-        O arquivo <code>atendimentos.json</code> ainda não possui registros ou você pode importar o arquivo <strong>Reservas.xlsx</strong> manualmente abaixo.
-      </p>
-      <label class="mt-6 cursor-pointer inline-flex items-center justify-center gap-2 w-full sm:w-auto px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm shadow-sm transition">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-        </svg>
-        <span>Selecionar arquivo .xlsx</span>
-        <input type="file" id="excelInputEmpty" accept=".xlsx,.xls,.csv" class="hidden" />
-      </label>
-    </div>
-  </main>
-
   <!-- Dashboard Principal -->
-  <main id="dashboard" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+  <main id="dashboard" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
     <!-- Barra de KPIs -->
     <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -171,7 +126,7 @@
             <input type="checkbox" id="showTests" class="rounded text-indigo-600 focus:ring-indigo-500" />
             <span>Mostrar testes</span>
           </label>
-          <button onclick="resetFilters()" class="text-xs font-medium text-indigo-600 hover:text-indigo-800 px-2 py-1 rounded-lg hover:bg-indigo-50 transition">
+          <button type="button" onclick="resetFilters()" class="text-xs font-medium text-indigo-600 hover:text-indigo-800 px-2 py-1 rounded-lg hover:bg-indigo-50 transition">
             Limpar
           </button>
         </div>
@@ -197,13 +152,13 @@
             <p class="text-xs text-slate-500">Clique em um dia para ver os horários</p>
           </div>
           <div class="flex items-center gap-1.5">
-            <button onclick="changeMonth(-1)" class="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 transition" title="Mês anterior">
+            <button type="button" onclick="changeMonth(-1)" class="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 transition" title="Mês anterior">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
             </button>
-            <button onclick="goToToday()" class="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
+            <button type="button" onclick="goToToday()" class="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
               Hoje
             </button>
-            <button onclick="changeMonth(1)" class="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 transition" title="Próximo mês">
+            <button type="button" onclick="changeMonth(1)" class="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 transition" title="Próximo mês">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
             </button>
           </div>
@@ -226,10 +181,10 @@
         <div class="p-4 border-b border-slate-100 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <div class="inline-flex rounded-xl bg-slate-100 p-1">
-              <button id="tabDay" onclick="setRightTab('day')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition">
+              <button type="button" id="tabDay" onclick="setRightTab('day')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition">
                 Eventos do Dia
               </button>
-              <button id="tabAll" onclick="setRightTab('all')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
+              <button type="button" id="tabAll" onclick="setRightTab('all')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
                 Consulta Geral
               </button>
             </div>
@@ -244,10 +199,10 @@
               <p id="selectedDaySubtitle" class="text-xs text-slate-500">Agendamentos em ordem cronológica</p>
             </div>
             <div class="flex items-center gap-1">
-              <button onclick="shiftSelectedDay(-1)" class="p-1.5 rounded-lg hover:bg-slate-200/70 text-slate-600" title="Dia anterior">
+              <button type="button" onclick="shiftSelectedDay(-1)" class="p-1.5 rounded-lg hover:bg-slate-200/70 text-slate-600" title="Dia anterior">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
               </button>
-              <button onclick="shiftSelectedDay(1)" class="p-1.5 rounded-lg hover:bg-slate-200/70 text-slate-600" title="Próximo dia">
+              <button type="button" onclick="shiftSelectedDay(1)" class="p-1.5 rounded-lg hover:bg-slate-200/70 text-slate-600" title="Próximo dia">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
               </button>
             </div>
@@ -260,217 +215,103 @@
   </main>
 
   <script>
-    const STORAGE_KEY = 'reservas_escolares_v1';
-    const DESCONTO_HORAS_SISTEMA = 3; // Desconta 3 horas da Data Sistema
+    const URL_ATENDIMENTOS = './atendimentos.json';
+    const INTERVALO_SEGUNDOS = 60;
+    const DESCONTO_HORAS_SISTEMA = 3;
+
     let allEvents = [];
     let filteredEvents = [];
     let currentMonthDate = new Date();
     let selectedDateStr = formatDateISO(new Date());
     let rightTab = 'day';
+    let primeiraCarga = true;
 
     window.addEventListener('DOMContentLoaded', () => {
-      loadData();
       setupListeners();
+      renderCalendar();
+      renderRightPanel();
+      loadData();
+      setInterval(loadData, INTERVALO_SEGUNDOS * 1000);
     });
 
     function setupListeners() {
-      document.getElementById('excelInput').addEventListener('change', handleFileSelect);
-      document.getElementById('excelInputEmpty').addEventListener('change', handleFileSelect);
-
       document.getElementById('filterSearch').addEventListener('input', () => applyFilters(true));
       document.getElementById('filterRoom').addEventListener('change', () => applyFilters(false));
       document.getElementById('filterTeacher').addEventListener('change', () => applyFilters(false));
       document.getElementById('showTests').addEventListener('change', () => applyFilters(false));
-
-      const dropOverlay = document.getElementById('dropOverlay');
-      window.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        dropOverlay.classList.remove('hidden');
-        dropOverlay.classList.add('flex');
-      });
-      dropOverlay.addEventListener('dragleave', (e) => {
-        if (e.target === dropOverlay) {
-          dropOverlay.classList.add('hidden');
-          dropOverlay.classList.remove('flex');
-        }
-      });
-      window.addEventListener('drop', (e) => {
-        e.preventDefault();
-        dropOverlay.classList.add('hidden');
-        dropOverlay.classList.remove('flex');
-        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-          processExcelFile(e.dataTransfer.files[0]);
-        }
-      });
     }
 
     async function loadData() {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        try {
-          const meta = JSON.parse(saved);
-          if (meta && Array.isArray(meta.events) && meta.events.length > 0) {
-            allEvents = meta.events;
-            initializeDashboard(meta, true);
-            return;
-          }
-        } catch (e) {
-          console.error('Erro ao carregar cache local:', e);
-        }
-      }
+      const badge = document.getElementById('statusBadge');
+      const statusText = document.getElementById('fileStatus');
 
       try {
-        document.getElementById('fileStatus').textContent = 'Sincronizando atendimentos.json...';
-        const response = await fetch(`./atendimentos.json?t=${Date.now()}`, { cache: 'no-store' });
-        if (response.ok) {
-          const remoteRows = await response.json();
-          if (Array.isArray(remoteRows) && remoteRows.length > 0) {
-            allEvents = remoteRows.map((row, idx) => {
-              const rawDt = row.dt || row['Data Sistema'] || row['Data/Horário'];
-              // Aplica o desconto de 3 horas na Data Sistema
-              const dtObj = parseDateTimeComDesconto(rawDt, DESCONTO_HORAS_SISTEMA);
-              if (!dtObj) return null;
-              const roomInfo = normalizeRoom(row.sala || row['Sala'], row.status || row['Status']);
-              return {
-                id: idx + 1,
-                dateStr: formatDateISO(dtObj),
-                timeStr: formatTimeHM(dtObj),
-                timestamp: dtObj.getTime(),
-                responsavel: '',
-                estudante: String(row.est || row['Estudante'] || '').trim(),
-                professor: String(row.prof || row['Professor'] || '').trim(),
-                turma: String(row.turma || row['Turma'] || '').trim(),
-                salaNorm: roomInfo.label,
-                salaKey: roomInfo.key,
-                status: String(row.status || row['Status'] || 'OK').trim()
-              };
-            }).filter(Boolean).sort((a, b) => a.timestamp - b.timestamp);
+        const response = await fetch(`${URL_ATENDIMENTOS}?t=${Date.now()}`, { cache: 'no-store' });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
 
-            if (allEvents.length > 0) {
-              initializeDashboard({
-                fileName: 'Sincronização Automática',
-                updatedAt: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-                events: allEvents
-              }, false);
-              return;
-            }
-          }
-        }
-      } catch (err) {
-        console.warn('atendimentos.json ainda vazio ou indisponível:', err);
-      }
+        const remoteRows = await response.json();
+        allEvents = (Array.isArray(remoteRows) ? remoteRows : [])
+          .map((row, idx) => {
+            const rawDt = row.dt || row['Data Sistema'] || row['Data/Horário'];
+            const dtObj = parseDateTimeComDesconto(rawDt, DESCONTO_HORAS_SISTEMA);
+            if (!dtObj) return null;
 
-      document.getElementById('fileStatus').textContent = 'Nenhum registro sincronizado ainda';
-    }
-
-    function handleFileSelect(e) {
-      const file = e.target.files[0];
-      if (file) processExcelFile(file);
-      e.target.value = '';
-    }
-
-    function processExcelFile(file) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        try {
-          const data = new Uint8Array(e.target.result);
-          const workbook = XLSX.read(data, { type: 'array', cellDates: false });
-
-          let targetSheetName = workbook.SheetNames.includes('Plan1') ? 'Plan1' : workbook.SheetNames[0];
-          const sheet = workbook.Sheets[targetSheetName];
-          const rawRows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
-
-          const parsed = [];
-          rawRows.forEach((row, idx) => {
-            const cleanRow = {};
-            Object.keys(row).forEach(k => {
-              cleanRow[k.trim()] = typeof row[k] === 'string' ? row[k].trim() : row[k];
-            });
-
-            // Se usar Data Sistema no Excel local, desconta 3h; se usar Data/Horário, não desconta
-            const hasDataSistema = cleanRow['Data Sistema'] !== undefined && cleanRow['Data Sistema'] !== '';
-            const rawDt = hasDataSistema ? cleanRow['Data Sistema'] : cleanRow['Data/Horário'];
-            const dtObj = parseDateTimeComDesconto(rawDt, hasDataSistema ? DESCONTO_HORAS_SISTEMA : 0);
-            if (!dtObj) return;
-
-            const roomInfo = normalizeRoom(cleanRow['Sala'], cleanRow['Status']);
-            const status = String(cleanRow['Status'] || 'OK').trim();
-
-            const rawProf = String(cleanRow['Professor'] || '').trim();
-            const rawEst = String(cleanRow['Estudante'] || '').trim();
-
-            parsed.push({
+            const roomInfo = normalizeRoom(row.sala || row['Sala'], row.status || row['Status']);
+            return {
               id: idx + 1,
               dateStr: formatDateISO(dtObj),
               timeStr: formatTimeHM(dtObj),
               timestamp: dtObj.getTime(),
-              responsavel: '',
-              estudante: rawEst.split(' ')[0] || '',
-              professor: rawProf.split(' ')[0] || '',
-              turma: String(cleanRow['Turma'] || '').trim(),
+              estudante: String(row.est || row['Estudante'] || '').trim().split(' ')[0] || '',
+              professor: String(row.prof || row['Professor'] || '').trim().split(' ')[0] || '',
+              turma: String(row.turma || row['Turma'] || '').trim(),
               salaNorm: roomInfo.label,
               salaKey: roomInfo.key,
-              status: status
-            });
-          });
+              status: String(row.status || row['Status'] || 'OK').trim()
+            };
+          })
+          .filter(Boolean)
+          .sort((a, b) => a.timestamp - b.timestamp);
 
-          parsed.sort((a, b) => a.timestamp - b.timestamp);
+        populateFilterDropdowns();
 
-          if (parsed.length === 0) {
-            alert('Não foram encontrados registros válidos na planilha.');
-            return;
+        if (primeiraCarga && allEvents.length > 0) {
+          primeiraCarga = false;
+          const todayStr = formatDateISO(new Date());
+          const hasToday = allEvents.some(ev => ev.dateStr === todayStr);
+          if (hasToday) {
+            selectedDateStr = todayStr;
+            currentMonthDate = new Date();
+          } else {
+            const upcoming = allEvents.find(ev => ev.dateStr >= todayStr) || allEvents[allEvents.length - 1];
+            if (upcoming) {
+              selectedDateStr = upcoming.dateStr;
+              const [y, m] = upcoming.dateStr.split('-').map(Number);
+              currentMonthDate = new Date(y, m - 1, 1);
+            }
           }
-
-          allEvents = parsed;
-          const meta = {
-            fileName: file.name,
-            updatedAt: new Date().toLocaleString('pt-BR'),
-            events: allEvents
-          };
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(meta));
-          initializeDashboard(meta, true);
-        } catch (err) {
-          console.error(err);
-          alert('Erro ao ler o arquivo Excel. Verifique se é um arquivo .xlsx válido.');
         }
-      };
-      reader.readAsArrayBuffer(file);
-    }
 
-    function initializeDashboard(meta, isLocalManual) {
-      document.getElementById('emptyState').classList.add('hidden');
-      document.getElementById('dashboard').classList.remove('hidden');
+        applyFilters(false);
 
-      if (isLocalManual) {
-        document.getElementById('btnClearData').classList.remove('hidden');
-        document.getElementById('fileStatus').textContent = `Arquivo local: ${meta.fileName} · ${allEvents.length} registros`;
-      } else {
-        document.getElementById('btnClearData').classList.add('hidden');
-        document.getElementById('fileStatus').textContent = `${allEvents.length} agendamentos sincronizados · Atualizado às ${meta.updatedAt}`;
+        const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        badge.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800';
+        badge.textContent = 'Sincronizado';
+        statusText.textContent = `${allEvents.length} agendamentos · Atualizado às ${hora}`;
+      } catch (err) {
+        console.warn('Erro ao sincronizar atendimentos.json:', err);
+        badge.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-800';
+        badge.textContent = 'Aguardando sincronização';
+        statusText.textContent = 'Nenhum dado sincronizado ainda.';
+        applyFilters(false);
       }
-
-      populateFilterDropdowns();
-
-      const todayStr = formatDateISO(new Date());
-      const hasToday = allEvents.some(ev => ev.dateStr === todayStr);
-      if (hasToday) {
-        selectedDateStr = todayStr;
-        currentMonthDate = new Date();
-      } else {
-        const upcoming = allEvents.find(ev => ev.dateStr >= todayStr) || allEvents[allEvents.length - 1];
-        if (upcoming) {
-          selectedDateStr = upcoming.dateStr;
-          const [y, m] = upcoming.dateStr.split('-').map(Number);
-          currentMonthDate = new Date(y, m - 1, 1);
-        }
-      }
-
-      applyFilters(false);
     }
 
     function populateFilterDropdowns() {
       const roomSelect = document.getElementById('filterRoom');
       const teacherSelect = document.getElementById('filterTeacher');
+      const currentRoom = roomSelect.value;
+      const currentTeacher = teacherSelect.value;
 
       const rooms = [...new Set(allEvents.map(e => e.salaNorm))].sort();
       const teachers = [...new Set(allEvents.map(e => e.professor).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
@@ -480,6 +321,9 @@
 
       teacherSelect.innerHTML = '<option value="">Todos os Professores</option>' +
         teachers.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+
+      if (rooms.includes(currentRoom)) roomSelect.value = currentRoom;
+      if (teachers.includes(currentTeacher)) teacherSelect.value = currentTeacher;
     }
 
     function applyFilters(fromSearchInput) {
@@ -794,7 +638,6 @@
       return map[key] || map['sem-sala'];
     }
 
-    // Normaliza Data Sistema (serial Excel, ISO ou MM/DD/YYYY HH:mm) aplicando o desconto de horas
     function parseDateTimeComDesconto(valor, descontarHoras = 3) {
       if (valor === null || valor === undefined || valor === '') return null;
       let dtUTC = null;
@@ -823,7 +666,6 @@
 
         if (dataParte.includes('/')) {
           const [p1, p2, anoStr] = dataParte.split('/');
-          // Data Sistema do Bookings vem como MM/DD/YYYY; caso p1 > 12, trata como DD/MM/YYYY
           const mes = Number(p1) > 12 ? Number(p2) : Number(p1);
           const dia = Number(p1) > 12 ? Number(p1) : Number(p2);
           dtUTC = new Date(Date.UTC(Number(anoStr), mes - 1, dia, hh, mm, 0));
@@ -860,13 +702,6 @@
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
-    }
-
-    function clearStoredData() {
-      if (confirm('Deseja remover o arquivo local e voltar a exibir os dados sincronizados do GitHub?')) {
-        localStorage.removeItem(STORAGE_KEY);
-        location.reload();
-      }
     }
   </script>
 </body>
