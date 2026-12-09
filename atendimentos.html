@@ -52,6 +52,11 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2.5">
+        <a href="./index.html"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold transition">
+          ← Reservas
+        </a>
+
         <button onclick="loadData()"
           class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-medium transition"
           title="Recarregar dados sincronizados do GitHub">
@@ -78,7 +83,7 @@
     </div>
   </header>
 
-  <!-- Tela Inicial (Empty State - caso atendimentos.json ainda esteja vazio) -->
+  <!-- Tela Inicial (Empty State) -->
   <main id="emptyState" class="flex-1 flex items-center justify-center p-6">
     <div class="max-w-lg w-full bg-white rounded-3xl border border-slate-200 p-8 sm:p-10 text-center shadow-sm">
       <div class="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-5">
@@ -141,7 +146,6 @@
     <!-- Barra de Filtros -->
     <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
-        <!-- Busca textual -->
         <div class="lg:col-span-4 relative">
           <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -150,21 +154,18 @@
             class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
         </div>
 
-        <!-- Filtro Sala -->
         <div class="lg:col-span-3">
           <select id="filterRoom" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
             <option value="">Todas as Salas</option>
           </select>
         </div>
 
-        <!-- Filtro Professor -->
         <div class="lg:col-span-3">
           <select id="filterTeacher" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
             <option value="">Todos os Professores</option>
           </select>
         </div>
 
-        <!-- Toggle Testes / Limpar Filtros -->
         <div class="lg:col-span-2 flex items-center justify-between lg:justify-end gap-2">
           <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer select-none">
             <input type="checkbox" id="showTests" class="rounded text-indigo-600 focus:ring-indigo-500" />
@@ -176,7 +177,6 @@
         </div>
       </div>
 
-      <!-- Legenda de Cores das Salas -->
       <div class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-600">
         <span class="font-medium text-slate-400">Legenda:</span>
         <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>Sala 1 · Humildade</span>
@@ -188,10 +188,8 @@
       </div>
     </section>
 
-    <!-- Área Principal: Calendário (Esquerda) + Eventos do Dia / Lista (Direita) -->
+    <!-- Área Principal: Calendário + Eventos -->
     <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-
-      <!-- Coluna Esquerda: Calendário Mensal -->
       <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
           <div>
@@ -224,7 +222,6 @@
         <div id="calendarDays" class="calendar-grid divide-x divide-y divide-slate-100"></div>
       </div>
 
-      <!-- Coluna Direita: Eventos do Dia Selecionado / Busca Geral -->
       <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col max-h-[760px]">
         <div class="p-4 border-b border-slate-100 space-y-3">
           <div class="flex items-center justify-between gap-2">
@@ -259,12 +256,12 @@
 
         <div id="eventsContainer" class="p-4 overflow-y-auto space-y-3 flex-1"></div>
       </div>
-
     </section>
   </main>
 
   <script>
     const STORAGE_KEY = 'reservas_escolares_v1';
+    const DESCONTO_HORAS_SISTEMA = 3; // Desconta 3 horas da Data Sistema
     let allEvents = [];
     let filteredEvents = [];
     let currentMonthDate = new Date();
@@ -308,7 +305,6 @@
     }
 
     async function loadData() {
-      // 1. Verifica se há planilha importada manualmente no navegador
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         try {
@@ -323,15 +319,16 @@
         }
       }
 
-      // 2. Busca o atendimentos.json sincronizado no GitHub Pages
       try {
         document.getElementById('fileStatus').textContent = 'Sincronizando atendimentos.json...';
-        const response = await fetch(`./atendimentos.json?t=${Date.now()}`);
+        const response = await fetch(`./atendimentos.json?t=${Date.now()}`, { cache: 'no-store' });
         if (response.ok) {
           const remoteRows = await response.json();
           if (Array.isArray(remoteRows) && remoteRows.length > 0) {
             allEvents = remoteRows.map((row, idx) => {
-              const dtObj = parseExcelDateTime(row.dt || row['Data/Horário']);
+              const rawDt = row.dt || row['Data Sistema'] || row['Data/Horário'];
+              // Aplica o desconto de 3 horas na Data Sistema
+              const dtObj = parseDateTimeComDesconto(rawDt, DESCONTO_HORAS_SISTEMA);
               if (!dtObj) return null;
               const roomInfo = normalizeRoom(row.sala || row['Sala'], row.status || row['Status']);
               return {
@@ -390,7 +387,10 @@
               cleanRow[k.trim()] = typeof row[k] === 'string' ? row[k].trim() : row[k];
             });
 
-            const dtObj = parseExcelDateTime(cleanRow['Data/Horário']);
+            // Se usar Data Sistema no Excel local, desconta 3h; se usar Data/Horário, não desconta
+            const hasDataSistema = cleanRow['Data Sistema'] !== undefined && cleanRow['Data Sistema'] !== '';
+            const rawDt = hasDataSistema ? cleanRow['Data Sistema'] : cleanRow['Data/Horário'];
+            const dtObj = parseDateTimeComDesconto(rawDt, hasDataSistema ? DESCONTO_HORAS_SISTEMA : 0);
             if (!dtObj) return;
 
             const roomInfo = normalizeRoom(cleanRow['Sala'], cleanRow['Status']);
@@ -417,7 +417,7 @@
           parsed.sort((a, b) => a.timestamp - b.timestamp);
 
           if (parsed.length === 0) {
-            alert('Não foram encontrados registros válidos com Data/Horário na planilha.');
+            alert('Não foram encontrados registros válidos na planilha.');
             return;
           }
 
@@ -794,49 +794,56 @@
       return map[key] || map['sem-sala'];
     }
 
-    function parseExcelDateTime(val) {
-      if (val === null || val === undefined || val === '') return null;
+    // Normaliza Data Sistema (serial Excel, ISO ou MM/DD/YYYY HH:mm) aplicando o desconto de horas
+    function parseDateTimeComDesconto(valor, descontarHoras = 3) {
+      if (valor === null || valor === undefined || valor === '') return null;
+      let dtUTC = null;
 
-      if (typeof val === 'number') {
-        const utcDays = Math.floor(val - 25569);
-        const utcValue = utcDays * 86400;
-        const dateInfo = new Date(utcValue * 1000);
-        const fractionalDay = val - Math.floor(val) + 0.0000001;
-        let totalSeconds = Math.floor(86400 * fractionalDay);
-        const seconds = totalSeconds % 60;
-        totalSeconds -= seconds;
-        const hours = Math.floor(totalSeconds / 3600);
-        const minutes = Math.floor(totalSeconds / 60) % 60;
-        return new Date(dateInfo.getUTCFullYear(), dateInfo.getUTCMonth(), dateInfo.getUTCDate(), hours, minutes, seconds);
+      const num = Number(valor);
+      if (!isNaN(num) && String(valor).trim() !== '') {
+        dtUTC = new Date(Math.round((num - 25569) * 86400 * 1000));
+      } else if (typeof valor === 'string') {
+        const str = valor.trim();
+        let dataParte = '';
+        let horaParte = '';
+
+        if (str.includes('T')) {
+          const [d, h] = str.split('T');
+          dataParte = d;
+          horaParte = (h || '').slice(0, 5);
+        } else {
+          const partes = str.split(/\s+/);
+          dataParte = partes[0];
+          horaParte = (partes[1] || '').slice(0, 5);
+        }
+
+        const [hhStr, mmStr] = (horaParte || '00:00').split(':');
+        const hh = Number(hhStr) || 0;
+        const mm = Number(mmStr) || 0;
+
+        if (dataParte.includes('/')) {
+          const [p1, p2, anoStr] = dataParte.split('/');
+          // Data Sistema do Bookings vem como MM/DD/YYYY; caso p1 > 12, trata como DD/MM/YYYY
+          const mes = Number(p1) > 12 ? Number(p2) : Number(p1);
+          const dia = Number(p1) > 12 ? Number(p1) : Number(p2);
+          dtUTC = new Date(Date.UTC(Number(anoStr), mes - 1, dia, hh, mm, 0));
+        } else if (dataParte.includes('-')) {
+          const [anoStr, mesStr, diaStr] = dataParte.split('-');
+          dtUTC = new Date(Date.UTC(Number(anoStr), Number(mesStr) - 1, Number(diaStr), hh, mm, 0));
+        }
       }
 
-      const str = String(val).trim();
-      const isoMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})[T\s](\d{2}):(\d{2})(?::(\d{2}))?/);
-      if (isoMatch) {
-        return new Date(
-          Number(isoMatch[1]),
-          Number(isoMatch[2]) - 1,
-          Number(isoMatch[3]),
-          Number(isoMatch[4]),
-          Number(isoMatch[5]),
-          Number(isoMatch[6] || 0)
-        );
-      }
+      if (!dtUTC || isNaN(dtUTC.getTime())) return null;
 
-      const brMatch = str.match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2}))?/);
-      if (brMatch) {
-        return new Date(
-          Number(brMatch[3]),
-          Number(brMatch[2]) - 1,
-          Number(brMatch[1]),
-          Number(brMatch[4] || 0),
-          Number(brMatch[5] || 0),
-          0
-        );
-      }
-
-      const fallback = new Date(str);
-      return isNaN(fallback.getTime()) ? null : fallback;
+      const ajustado = new Date(dtUTC.getTime() - descontarHoras * 3600 * 1000);
+      return new Date(
+        ajustado.getUTCFullYear(),
+        ajustado.getUTCMonth(),
+        ajustado.getUTCDate(),
+        ajustado.getUTCHours(),
+        ajustado.getUTCMinutes(),
+        0
+      );
     }
 
     function formatDateISO(dt) {
