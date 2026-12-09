@@ -1,0 +1,48 @@
+name: Sincronizar Atendimentos
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  sincronizar:
+    if: contains(github.event.issue.title, '[SYNC-ATENDIMENTOS]')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Gravar atendimentos.json
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: |
+          python3 -c '
+          import os, json
+          raw = os.environ.get("ISSUE_BODY", "").strip()
+          dados = json.loads(raw)
+          with open("atendimentos.json", "w", encoding="utf-8") as f:
+              json.dump(dados, f, ensure_ascii=False, separators=(",", ":"))
+          '
+
+      - name: Salvar no GitHub
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add atendimentos.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Atualiza atendimentos.json via Power Automate"
+            git push
+          fi
+
+      - name: Fechar issue de sincronização
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          gh issue close "$ISSUE_NUMBER" --repo "${{ github.repository }}"
