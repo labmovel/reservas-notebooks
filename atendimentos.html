@@ -119,7 +119,7 @@
           <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>
-          <input type="text" id="filterSearch" placeholder="Buscar estudante, professor ou turma..."
+          <input type="text" id="filterSearch" placeholder="Buscar estudante, responsável, professor ou turma..."
             class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
         </div>
 
@@ -270,9 +270,12 @@
           </span>
         </div>
 
-        <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-          <span class="truncate">Prof.: <strong id="nextPopupTeacher" class="font-semibold text-slate-700">—</strong></span>
-          <span class="text-[11px] text-indigo-600 font-medium shrink-0">Ver no dia →</span>
+        <div class="pt-2 border-t border-slate-100 space-y-1 text-xs text-slate-500">
+          <div class="flex items-center justify-between gap-2">
+            <span class="truncate">Prof.: <strong id="nextPopupTeacher" class="font-semibold text-slate-700">—</strong></span>
+            <span class="text-[11px] text-indigo-600 font-medium shrink-0">Ver no dia →</span>
+          </div>
+          <p id="nextPopupRespRow" class="truncate hidden">Resp.: <strong id="nextPopupResp" class="font-semibold text-slate-700">—</strong></p>
         </div>
       </div>
     </div>
@@ -379,6 +382,7 @@
               timeStr: formatTimeHM(dtObj),
               timestamp: dtObj.getTime(),
               estudante: String(row.est || row['Estudante'] || '').trim(),
+              responsavel: String(row.resp || row['Nome'] || row['Responsável'] || '').trim(),
               professor: String(row.prof || row['Professor'] || '').trim(),
               turma: String(row.turma || row['Turma'] || '').trim(),
               salaNorm: roomInfo.label,
@@ -453,7 +457,7 @@
         if (room && ev.salaNorm !== room) return false;
         if (teacher && ev.professor !== teacher) return false;
         if (search) {
-          const hay = `${ev.estudante} ${ev.professor} ${ev.turma} ${ev.salaNorm}`.toLowerCase();
+          const hay = `${ev.estudante} ${ev.responsavel} ${ev.professor} ${ev.turma} ${ev.salaNorm}`.toLowerCase();
           if (!hay.includes(search)) return false;
         }
         return true;
@@ -562,6 +566,16 @@
       }
 
       document.getElementById('nextPopupTeacher').textContent = nextEv.professor || 'Não informado';
+
+      const respRow = document.getElementById('nextPopupRespRow');
+      const respEl = document.getElementById('nextPopupResp');
+      if (nextEv.responsavel) {
+        respEl.textContent = nextEv.responsavel;
+        respRow.classList.remove('hidden');
+      } else {
+        respRow.classList.add('hidden');
+      }
+
       document.getElementById('nextPopupPillText').textContent = `${nextEv.timeStr} · ${nextEv.salaNorm} (${countdownText})`;
     }
 
@@ -744,10 +758,15 @@
             ${ev.turma ? `<span class="text-xs font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md shrink-0">${escapeHtml(ev.turma)}</span>` : ''}
           </div>
 
-          <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-xs text-slate-500">
-            <span class="truncate">Prof.: <strong class="font-medium text-slate-700">${escapeHtml(ev.professor || 'Não informado')}</strong></span>
-            ${ev.status && ev.status !== 'OK'
-              ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">${escapeHtml(ev.status)}</span>`
+          <div class="pt-2 border-t border-slate-100 space-y-1 text-xs text-slate-500">
+            <div class="flex items-center justify-between gap-2">
+              <span class="truncate">Prof.: <strong class="font-medium text-slate-700">${escapeHtml(ev.professor || 'Não informado')}</strong></span>
+              ${ev.status && ev.status !== 'OK'
+                ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">${escapeHtml(ev.status)}</span>`
+                : ''}
+            </div>
+            ${ev.responsavel
+              ? `<p class="truncate">Resp.: <strong class="font-medium text-slate-700">${escapeHtml(ev.responsavel)}</strong></p>`
               : ''}
           </div>
         </div>
