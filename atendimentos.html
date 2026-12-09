@@ -18,6 +18,13 @@
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(16px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-pop-in {
+      animation: popIn 0.28s ease-out forwards;
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
@@ -68,7 +75,7 @@
   </header>
 
   <!-- Dashboard Principal -->
-  <main id="dashboard" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+  <main id="dashboard" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 pb-28">
 
     <!-- Barra de KPIs -->
     <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -221,6 +228,66 @@
     </section>
   </main>
 
+  <!-- Pop-up Flutuante do Próximo Atendimento -->
+  <div id="nextPopupWrapper" class="fixed bottom-5 right-5 z-40 hidden">
+    <!-- Versão Expandida -->
+    <div id="nextPopupCard" class="w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border-2 border-indigo-500 overflow-hidden animate-pop-in">
+      <div id="nextPopupHeader" class="bg-indigo-600 text-white px-4 py-2.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="relative flex h-2.5 w-2.5">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-white"></span>
+          </span>
+          <span class="text-xs font-bold uppercase tracking-wider">Próximo Atendimento</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span id="nextPopupCountdown" class="text-[11px] font-bold bg-white/20 px-2 py-0.5 rounded-full">
+            em breve
+          </span>
+          <button type="button" onclick="toggleNextPopupMinimize(true)"
+            class="p-1 rounded-lg hover:bg-white/20 text-white transition" title="Minimizar pop-up">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div onclick="focusNextEvent()" class="p-4 cursor-pointer hover:bg-slate-50/80 transition space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span id="nextPopupTime" class="text-2xl font-extrabold text-slate-900 tracking-tight">00:00</span>
+          <span id="nextPopupRoom" class="text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800">
+            Sala
+          </span>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <p id="nextPopupStudent" class="text-sm font-bold text-slate-900 leading-snug">
+            Estudante
+          </p>
+          <span id="nextPopupClass" class="text-xs font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md shrink-0">
+            Turma
+          </span>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+          <span class="truncate">Prof.: <strong id="nextPopupTeacher" class="font-semibold text-slate-700">—</strong></span>
+          <span class="text-[11px] text-indigo-600 font-medium shrink-0">Ver no dia →</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Versão Minimizada (Pílula) -->
+    <button type="button" id="nextPopupPill" onclick="toggleNextPopupMinimize(false)"
+      class="hidden items-center gap-2.5 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-full shadow-lg transition animate-pop-in">
+      <span class="w-2 h-2 rounded-full bg-emerald-300 animate-ping"></span>
+      <span class="text-xs font-bold">Próximo: <span id="nextPopupPillText">00:00</span></span>
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
+      </svg>
+    </button>
+  </div>
+
   <script>
     const URL_ATENDIMENTOS = './atendimentos.json';
     const INTERVALO_SEGUNDOS = 60;
@@ -234,6 +301,8 @@
     let primeiraCarga = true;
     let autoRefreshAtivo = true;
     let segundosRestantes = INTERVALO_SEGUNDOS;
+    let currentNextEvent = null;
+    let nextPopupMinimized = false;
 
     window.addEventListener('DOMContentLoaded', () => {
       setupListeners();
@@ -245,13 +314,15 @@
 
     function iniciarContadorAtualizacao() {
       setInterval(() => {
-        if (!autoRefreshAtivo) return;
-        segundosRestantes--;
-        if (segundosRestantes <= 0) {
-          segundosRestantes = INTERVALO_SEGUNDOS;
-          loadData();
+        if (autoRefreshAtivo) {
+          segundosRestantes--;
+          if (segundosRestantes <= 0) {
+            segundosRestantes = INTERVALO_SEGUNDOS;
+            loadData();
+          }
+          atualizarTextoAutoRefresh();
         }
-        atualizarTextoAutoRefresh();
+        updateKPIs();
       }, 1000);
     }
 
@@ -427,6 +498,8 @@
       document.getElementById('kpiFiltered').textContent = filteredEvents.length;
 
       const nextEv = todayEvents.find(ev => ev.timestamp >= now.getTime());
+      currentNextEvent = nextEv || null;
+
       if (nextEv) {
         document.getElementById('kpiNextTime').textContent = `${nextEv.timeStr} · ${nextEv.salaNorm}`;
         document.getElementById('kpiNextDetail').textContent = `${nextEv.estudante || 'Atendimento'} (${nextEv.turma || 'S/ turma'})`;
@@ -434,6 +507,82 @@
         document.getElementById('kpiNextTime').textContent = '—';
         document.getElementById('kpiNextDetail').textContent = todayEvents.length > 0 ? 'Atendimentos de hoje concluídos' : 'Sem eventos futuros hoje';
       }
+
+      updateNextPopup(nextEv, now);
+    }
+
+    function updateNextPopup(nextEv, now) {
+      const wrapper = document.getElementById('nextPopupWrapper');
+      if (!nextEv) {
+        wrapper.classList.add('hidden');
+        return;
+      }
+
+      wrapper.classList.remove('hidden');
+
+      const diffMs = nextEv.timestamp - now.getTime();
+      const diffMin = Math.max(0, Math.ceil(diffMs / 60000));
+      let countdownText = '';
+      if (diffMin <= 1) {
+        countdownText = 'Agora';
+      } else if (diffMin < 60) {
+        countdownText = `em ${diffMin} min`;
+      } else {
+        const hrs = Math.floor(diffMin / 60);
+        const mins = diffMin % 60;
+        countdownText = mins > 0 ? `em ${hrs}h ${mins}m` : `em ${hrs}h`;
+      }
+
+      const card = document.getElementById('nextPopupCard');
+      const header = document.getElementById('nextPopupHeader');
+      if (diffMin <= 10) {
+        card.className = 'w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border-2 border-amber-500 overflow-hidden animate-pop-in';
+        header.className = 'bg-amber-600 text-white px-4 py-2.5 flex items-center justify-between gap-2';
+      } else {
+        card.className = 'w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border-2 border-indigo-500 overflow-hidden animate-pop-in';
+        header.className = 'bg-indigo-600 text-white px-4 py-2.5 flex items-center justify-between gap-2';
+      }
+
+      const style = getRoomStyle(nextEv.salaKey);
+      document.getElementById('nextPopupCountdown').textContent = countdownText;
+      document.getElementById('nextPopupTime').textContent = nextEv.timeStr;
+
+      const roomEl = document.getElementById('nextPopupRoom');
+      roomEl.textContent = nextEv.salaNorm;
+      roomEl.className = `text-xs font-bold px-2.5 py-1 rounded-full ${style.badge}`;
+
+      document.getElementById('nextPopupStudent').textContent = nextEv.estudante || 'Atendimento agendado';
+
+      const classEl = document.getElementById('nextPopupClass');
+      if (nextEv.turma) {
+        classEl.textContent = nextEv.turma;
+        classEl.classList.remove('hidden');
+      } else {
+        classEl.classList.add('hidden');
+      }
+
+      document.getElementById('nextPopupTeacher').textContent = nextEv.professor || 'Não informado';
+      document.getElementById('nextPopupPillText').textContent = `${nextEv.timeStr} · ${nextEv.salaNorm} (${countdownText})`;
+    }
+
+    function toggleNextPopupMinimize(minimize) {
+      nextPopupMinimized = minimize;
+      const card = document.getElementById('nextPopupCard');
+      const pill = document.getElementById('nextPopupPill');
+      if (minimize) {
+        card.classList.add('hidden');
+        pill.classList.remove('hidden');
+        pill.classList.add('inline-flex');
+      } else {
+        pill.classList.add('hidden');
+        pill.classList.remove('inline-flex');
+        card.classList.remove('hidden');
+      }
+    }
+
+    function focusNextEvent() {
+      if (!currentNextEvent) return;
+      selectDate(currentNextEvent.dateStr);
     }
 
     function renderCalendar() {
