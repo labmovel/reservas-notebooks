@@ -48,9 +48,16 @@
           ← Reservas
         </a>
 
-        <button type="button" onclick="loadData()"
+        <button type="button" id="autoRefreshBtn" onclick="toggleAutoRefresh()"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition"
+          title="Clique para pausar ou ativar a atualização automática a cada 1 minuto">
+          <span id="autoRefreshDot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span id="autoRefreshText">Auto · 60s</span>
+        </button>
+
+        <button type="button" onclick="manualRefresh()"
           class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium shadow-sm transition"
-          title="Recarregar dados sincronizados">
+          title="Recarregar dados sincronizados agora">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
           </svg>
@@ -225,14 +232,52 @@
     let selectedDateStr = formatDateISO(new Date());
     let rightTab = 'day';
     let primeiraCarga = true;
+    let autoRefreshAtivo = true;
+    let segundosRestantes = INTERVALO_SEGUNDOS;
 
     window.addEventListener('DOMContentLoaded', () => {
       setupListeners();
       renderCalendar();
       renderRightPanel();
       loadData();
-      setInterval(loadData, INTERVALO_SEGUNDOS * 1000);
+      iniciarContadorAtualizacao();
     });
+
+    function iniciarContadorAtualizacao() {
+      setInterval(() => {
+        if (!autoRefreshAtivo) return;
+        segundosRestantes--;
+        if (segundosRestantes <= 0) {
+          segundosRestantes = INTERVALO_SEGUNDOS;
+          loadData();
+        }
+        atualizarTextoAutoRefresh();
+      }, 1000);
+    }
+
+    function toggleAutoRefresh() {
+      autoRefreshAtivo = !autoRefreshAtivo;
+      if (autoRefreshAtivo) segundosRestantes = INTERVALO_SEGUNDOS;
+      atualizarTextoAutoRefresh();
+    }
+
+    function manualRefresh() {
+      segundosRestantes = INTERVALO_SEGUNDOS;
+      atualizarTextoAutoRefresh();
+      loadData();
+    }
+
+    function atualizarTextoAutoRefresh() {
+      const txt = document.getElementById('autoRefreshText');
+      const dot = document.getElementById('autoRefreshDot');
+      if (autoRefreshAtivo) {
+        txt.textContent = `Auto · ${segundosRestantes}s`;
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+      } else {
+        txt.textContent = 'Auto · Pausado';
+        dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+      }
+    }
 
     function setupListeners() {
       document.getElementById('filterSearch').addEventListener('input', () => applyFilters(true));
