@@ -57,7 +57,9 @@
     .periodo-card { border: 1px solid var(--borda); border-radius: 8px; padding: 10px 11px; background: #fafbfc; }
     .periodo-card .titulo-periodo { font-weight: 700; color: var(--azul); font-size: 0.92rem; margin-bottom: 7px; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; }
     .turno-linha { display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; margin-top: 5px; gap: 4px; }
-    .turno-nome { color: #475569; font-weight: 600; }
+    .turno-nome { font-weight: 700; padding: 2px 6px; border-radius: 5px; }
+    .turno-manha { color: #047857; background: #ecfdf5; }
+    .turno-tarde { color: #1d4ed8; background: #eff6ff; }
 
     .badge-disp { padding: 2px 7px; border-radius: 6px; font-weight: 700; font-size: 0.8rem; white-space: nowrap; }
     .disp-ok { background: #dcfce7; color: #166534; }
@@ -472,11 +474,11 @@
         return `<div class="periodo-card">
           <div class="titulo-periodo">${p}</div>
           <div class="turno-linha">
-            <span class="turno-nome">Manhã:</span>
+            <span class="turno-nome turno-manha">Manhã:</span>
             <span class="badge-disp ${classeBadge(livresManha)}">${livresManha} disp.</span>
           </div>
           <div class="turno-linha">
-            <span class="turno-nome">Tarde:</span>
+            <span class="turno-nome turno-tarde">Tarde:</span>
             <span class="badge-disp ${classeBadge(livresTarde)}">${livresTarde} disp.</span>
           </div>
         </div>`;
@@ -496,9 +498,10 @@
       } else {
         tbody.innerHTML = filtrados.map(r => {
           const tagClass = r.dispositivo.toLowerCase().includes('ipad') ? 'tag-ipad' : 'tag-nb';
+          const turnoClass = r.turno.toLowerCase().includes('manh') ? 'turno-manha' : 'turno-tarde';
           return `<tr>
             <td class="col-data"><strong>${r.dataBR}</strong></td>
-            <td class="col-horario">${r.turno} • ${r.periodo}</td>
+            <td class="col-horario"><span class="turno-nome ${turnoClass}">${r.turno}</span> • ${r.periodo}</td>
             <td class="col-disp"><span class="${tagClass}">${r.dispositivo}</span></td>
             <td class="col-qtd"><strong>${r.qtd} unid.</strong></td>
             <td class="col-prof">Prof.: ${r.solicitante}</td>
