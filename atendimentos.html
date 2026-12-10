@@ -228,7 +228,7 @@
     </section>
   </main>
 
-  <!-- Pop-up Flutuante do Próximo Atendimento -->
+  <!-- Pop-up Flutuante do Próximo Atendimento (15 min antes) -->
   <div id="nextPopupWrapper" class="fixed bottom-5 right-5 z-40 hidden">
     <!-- Versão Expandida -->
     <div id="nextPopupCard" class="w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border-2 border-indigo-500 overflow-hidden animate-pop-in">
@@ -240,14 +240,20 @@
           </span>
           <span class="text-xs font-bold uppercase tracking-wider">Próximo Atendimento</span>
         </div>
-        <div class="flex items-center gap-1.5">
-          <span id="nextPopupCountdown" class="text-[11px] font-bold bg-white/20 px-2 py-0.5 rounded-full">
+        <div class="flex items-center gap-1">
+          <span id="nextPopupCountdown" class="text-[11px] font-bold bg-white/20 px-2 py-0.5 rounded-full mr-0.5">
             em breve
           </span>
           <button type="button" onclick="toggleNextPopupMinimize(true)"
             class="p-1 rounded-lg hover:bg-white/20 text-white transition" title="Minimizar pop-up">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+          <button type="button" onclick="closeNextPopup()"
+            class="p-1 rounded-lg hover:bg-white/20 text-white transition" title="Fechar aviso">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
         </div>
@@ -281,20 +287,29 @@
     </div>
 
     <!-- Versão Minimizada (Pílula) -->
-    <button type="button" id="nextPopupPill" onclick="toggleNextPopupMinimize(false)"
-      class="hidden items-center gap-2.5 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-full shadow-lg transition animate-pop-in">
-      <span class="w-2 h-2 rounded-full bg-emerald-300 animate-ping"></span>
-      <span class="text-xs font-bold">Próximo: <span id="nextPopupPillText">00:00</span></span>
-      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
-      </svg>
-    </button>
+    <div id="nextPopupPill" class="hidden items-center bg-indigo-600 text-white rounded-full shadow-lg overflow-hidden animate-pop-in">
+      <button type="button" onclick="toggleNextPopupMinimize(false)"
+        class="flex items-center gap-2.5 hover:bg-indigo-700 pl-4 pr-2.5 py-2.5 transition">
+        <span class="w-2 h-2 rounded-full bg-emerald-300 animate-ping"></span>
+        <span class="text-xs font-bold">Próximo: <span id="nextPopupPillText">00:00</span></span>
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
+        </svg>
+      </button>
+      <button type="button" onclick="closeNextPopup()"
+        class="hover:bg-indigo-700 pl-1.5 pr-3 py-2.5 border-l border-white/20 transition" title="Fechar aviso">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
   </div>
 
   <script>
     const URL_ATENDIMENTOS = './atendimentos.json';
     const INTERVALO_SEGUNDOS = 60;
     const DESCONTO_HORAS_SISTEMA = 3;
+    const MINUTOS_ANTECEDENCIA_POPUP = 15;
 
     let allEvents = [];
     let filteredEvents = [];
@@ -306,6 +321,8 @@
     let segundosRestantes = INTERVALO_SEGUNDOS;
     let currentNextEvent = null;
     let nextPopupMinimized = false;
+    let dismissedPopupEventKey = null;
+    let lastPopupEventKey = null;
 
     window.addEventListener('DOMContentLoaded', () => {
       setupListeners();
@@ -515,6 +532,10 @@
       updateNextPopup(nextEv, now);
     }
 
+    function getPopupEventKey(ev) {
+      return `${ev.timestamp}|${ev.estudante}|${ev.salaNorm}`;
+    }
+
     function updateNextPopup(nextEv, now) {
       const wrapper = document.getElementById('nextPopupWrapper');
       if (!nextEv) {
@@ -522,20 +543,32 @@
         return;
       }
 
-      wrapper.classList.remove('hidden');
-
       const diffMs = nextEv.timestamp - now.getTime();
       const diffMin = Math.max(0, Math.ceil(diffMs / 60000));
-      let countdownText = '';
-      if (diffMin <= 1) {
-        countdownText = 'Agora';
-      } else if (diffMin < 60) {
-        countdownText = `em ${diffMin} min`;
-      } else {
-        const hrs = Math.floor(diffMin / 60);
-        const mins = diffMin % 60;
-        countdownText = mins > 0 ? `em ${hrs}h ${mins}m` : `em ${hrs}h`;
+
+      // Exibe apenas quando faltar 15 minutos ou menos
+      if (diffMin > MINUTOS_ANTECEDENCIA_POPUP) {
+        wrapper.classList.add('hidden');
+        return;
       }
+
+      const evKey = getPopupEventKey(nextEv);
+
+      // Se o usuário fechou este aviso no X, não reabre para o mesmo evento
+      if (dismissedPopupEventKey === evKey) {
+        wrapper.classList.add('hidden');
+        return;
+      }
+
+      // Se mudou para um novo atendimento, garante que abra expandido
+      if (lastPopupEventKey !== evKey) {
+        lastPopupEventKey = evKey;
+        toggleNextPopupMinimize(false);
+      }
+
+      wrapper.classList.remove('hidden');
+
+      const countdownText = diffMin <= 1 ? 'Agora' : `em ${diffMin} min`;
 
       const card = document.getElementById('nextPopupCard');
       const header = document.getElementById('nextPopupHeader');
@@ -577,6 +610,13 @@
       }
 
       document.getElementById('nextPopupPillText').textContent = `${nextEv.timeStr} · ${nextEv.salaNorm} (${countdownText})`;
+    }
+
+    function closeNextPopup() {
+      if (currentNextEvent) {
+        dismissedPopupEventKey = getPopupEventKey(currentNextEvent);
+      }
+      document.getElementById('nextPopupWrapper').classList.add('hidden');
     }
 
     function toggleNextPopupMinimize(minimize) {
