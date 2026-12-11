@@ -25,6 +25,9 @@
     .pill-erro { background: #fee2e2; color: #991b1b; padding: 3px 9px; border-radius: 999px; font-weight: 600; font-size: 0.78rem; }
     .pill-periodo { background: #e0e7ff; color: #1e3a8a; padding: 3px 9px; border-radius: 999px; font-weight: 600; font-size: 0.78rem; }
 
+    .btn-som { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; padding: 3px 10px; border-radius: 999px; font-weight: 700; font-size: 0.78rem; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+    .btn-som.ativo { background: #dcfce7; color: #166534; border-color: #22c55e; }
+
     .acoes-topo { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .btn { padding: 9px 14px; border: none; border-radius: 7px; font-size: 0.86rem; font-weight: 600; cursor: pointer; background: var(--azul); color: #fff; min-height: 38px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
     .btn:hover { opacity: 0.92; }
@@ -55,11 +58,12 @@
 
     .periodos-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-bottom: 18px; }
     .periodo-card { border: 1px solid var(--borda); border-radius: 8px; padding: 10px 11px; background: #fafbfc; }
-    .periodo-card .titulo-periodo { font-weight: 700; color: var(--azul); font-size: 0.92rem; margin-bottom: 7px; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; }
+    .periodo-card .titulo-periodo { font-weight: 700; color: var(--azul); font-size: 0.92rem; margin-bottom: 7px; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; display: flex; justify-content: space-between; align-items: center; }
     .turno-linha { display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; margin-top: 5px; gap: 4px; }
     .turno-nome { font-weight: 700; padding: 2px 6px; border-radius: 5px; }
     .turno-manha { color: #047857; background: #ecfdf5; }
     .turno-tarde { color: #1d4ed8; background: #eff6ff; }
+    .sem-aula { font-size: 0.76rem; color: #94a3b8; font-style: italic; }
 
     .badge-disp { padding: 2px 7px; border-radius: 6px; font-weight: 700; font-size: 0.8rem; white-space: nowrap; }
     .disp-ok { background: #dcfce7; color: #166534; }
@@ -78,6 +82,96 @@
     .tag-espaco { background: #fef3c7; color: #92400e; padding: 2px 8px; border-radius: 4px; font-weight: 600; font-size: 0.82rem; }
     .vazio { text-align: center; padding: 28px; color: #64748b; }
     .oculto { display: none !important; }
+
+    /* Pop-up Piscante de Alerta (10 min antes) */
+    @keyframes piscarAlerta {
+      0%, 100% {
+        border-color: #dc2626;
+        box-shadow: 0 10px 30px rgba(220, 38, 38, 0.35), 0 0 0 4px rgba(220, 38, 38, 0.25);
+        background-color: #ffffff;
+      }
+      50% {
+        border-color: #f59e0b;
+        box-shadow: 0 10px 30px rgba(245, 158, 11, 0.45), 0 0 0 6px rgba(245, 158, 11, 0.3);
+        background-color: #fffbeb;
+      }
+    }
+
+    .popup-alerta {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      width: 390px;
+      max-width: calc(100vw - 24px);
+      background: #ffffff;
+      border: 3px solid #dc2626;
+      border-radius: 12px;
+      z-index: 9999;
+      overflow: hidden;
+      animation: piscarAlerta 1.1s infinite;
+    }
+
+    .popup-alerta-topo {
+      background: #dc2626;
+      color: #ffffff;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+
+    .popup-fechar {
+      background: rgba(255, 255, 255, 0.2);
+      border: none;
+      color: #ffffff;
+      font-size: 1.15rem;
+      font-weight: 700;
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+    .popup-fechar:hover { background: rgba(255, 255, 255, 0.35); }
+
+    .popup-alerta-corpo {
+      padding: 12px 14px;
+      max-height: 320px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .alerta-item {
+      border: 1px solid #fecaca;
+      background: #fef2f2;
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 0.86rem;
+      color: #1f2937;
+    }
+    .alerta-item-cab {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 5px;
+      gap: 6px;
+    }
+    .alerta-tempo {
+      background: #dc2626;
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.76rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .alerta-detalhes { line-height: 1.45; }
 
     /* Responsividade Tablet e Celular */
     @media (max-width: 1024px) {
@@ -134,6 +228,8 @@
       td.col-local { grid-column: 1 / -1; font-size: 0.82rem; }
       td.col-prof { grid-column: 1 / -1; font-size: 0.82rem; color: #64748b; border-top: 1px dashed #e2e8f0; padding-top: 5px; margin-top: 2px; }
       td.vazio { display: block; text-align: center; padding: 20px; }
+
+      .popup-alerta { right: 12px; bottom: 12px; width: calc(100vw - 24px); }
     }
   </style>
 </head>
@@ -146,6 +242,7 @@
         <span id="statusBadge" class="pill-live">Conectando...</span>
         <span id="badgeJanela" class="pill-periodo"></span>
         <span id="ultimaAtualizacao">Carregando dados...</span>
+        <button type="button" id="btnSom" class="btn-som" onclick="ativarETestarSom()" title="Clique para liberar o áudio do navegador e testar o som">🔔 Som: Clique p/ ativar</button>
       </div>
     </div>
     <div class="acoes-topo">
@@ -238,16 +335,204 @@
   </div>
 </div>
 
+<!-- Pop-up Piscante de Próxima Reserva -->
+<div id="popupAlerta" class="popup-alerta oculto" role="alert">
+  <div class="popup-alerta-topo">
+    <span>⏰ Próxima Reserva em Breve</span>
+    <button type="button" class="popup-fechar" onclick="fecharPopupAlerta()" title="Fechar alerta">✕</button>
+  </div>
+  <div class="popup-alerta-corpo" id="popupAlertaCorpo"></div>
+</div>
+
 <script>
   const URL_EQUIPAMENTOS = './reservas.json';
   const URL_ESPACOS = './espacos.json';
   const INTERVALO_SEGUNDOS = 60;
   const MAX_NOTEBOOKS_PERIODO = 28;
   const MESES_A_FRENTE = 2;
+  const ANTECEDENCIA_ALERTA_MIN = 10;
+
+  // Horários de início de cada período
+  const HORARIOS_PERIODOS = {
+    manha: {
+      1: '07:25',
+      2: '08:15',
+      3: '09:05',
+      4: '10:15',
+      5: '11:05',
+      6: '11:55'
+    },
+    tarde: {
+      1: '13:10',
+      2: '14:00',
+      3: '14:50',
+      4: '15:55',
+      5: '16:45'
+    }
+  };
 
   let abaAtual = 'equipamentos';
   let baseReservas = [];
   let baseEspacos = [];
+  let alertasVisiveisIds = [];
+  let ultimoLoteSonoro = '';
+  let audioCtx = null;
+
+  const CHAVE_STORAGE_DISPENSADOS = 'reservas_alertas_dispensados_v1';
+  let alertasDispensados = new Set(JSON.parse(sessionStorage.getItem(CHAVE_STORAGE_DISPENSADOS) || '[]'));
+
+  function salvarDispensados() {
+    sessionStorage.setItem(CHAVE_STORAGE_DISPENSADOS, JSON.stringify([...alertasDispensados]));
+  }
+
+  function desbloquearAudioSilencioso() {
+    try {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      if (!audioCtx) audioCtx = new AudioContextClass();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const btn = document.getElementById('btnSom');
+      if (btn) {
+        btn.classList.add('ativo');
+        btn.textContent = '🔔 Som ativo';
+      }
+    } catch (e) {}
+  }
+
+  function tocarSomAlerta() {
+    try {
+      desbloquearAudioSilencioso();
+      if (!audioCtx) return;
+      const agora = audioCtx.currentTime;
+      const notas = [880, 1174.66, 880, 1174.66]; // Lá5 -> Ré6 (2x)
+      notas.forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, agora + idx * 0.18);
+        gain.gain.setValueAtTime(0.001, agora + idx * 0.18);
+        gain.gain.exponentialRampToValueAtTime(0.22, agora + idx * 0.18 + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.001, agora + idx * 0.18 + 0.16);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(agora + idx * 0.18);
+        osc.stop(agora + idx * 0.18 + 0.17);
+      });
+    } catch (e) {}
+  }
+
+  function ativarETestarSom() {
+    tocarSomAlerta();
+  }
+
+  document.addEventListener('click', desbloquearAudioSilencioso, { once: true });
+
+  function obterHorarioPeriodo(turno, periodo) {
+    const tNorm = String(turno || '').toLowerCase();
+    const chaveTurno = tNorm.includes('manh') ? 'manha' : (tNorm.includes('tarde') ? 'tarde' : '');
+    const matchNum = String(periodo || '').match(/\d+/);
+    const numPeriodo = matchNum ? Number(matchNum[0]) : 0;
+    if (!chaveTurno || !numPeriodo) return '';
+    return HORARIOS_PERIODOS[chaveTurno][numPeriodo] || '';
+  }
+
+  function verificarAlertas() {
+    const agora = new Date();
+    const hoje = dataParaISO(agora);
+    const alertasAtivos = [];
+
+    // 1. Verificar reservas de Notebooks e iPads do dia de hoje
+    baseReservas.forEach(r => {
+      if (r.dataISO !== hoje) return;
+      const horaInicio = obterHorarioPeriodo(r.turno, r.periodo);
+      if (!horaInicio) return;
+
+      const [hh, mm] = horaInicio.split(':').map(Number);
+      const dtInicio = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate(), hh, mm, 0);
+      const diffMin = Math.ceil((dtInicio - agora) / 60000);
+
+      if (diffMin <= ANTECEDENCIA_ALERTA_MIN && diffMin >= -1) {
+        const id = `equip|${r.dataISO}|${r.turno}|${r.periodo}|${r.dispositivo}|${r.qtd}|${r.local}|${r.solicitante}`;
+        if (!alertasDispensados.has(id)) {
+          alertasAtivos.push({
+            id,
+            diffMin,
+            horaInicio,
+            titulo: `${r.turno} • ${r.periodo} (${horaInicio})`,
+            badge: `${r.qtd} ${r.dispositivo}`,
+            local: r.local || 'Não informado',
+            solicitante: r.solicitante
+          });
+        }
+      }
+    });
+
+    // 2. Verificar reservas de Espaços do dia de hoje (quando houver horário)
+    baseEspacos.forEach(r => {
+      if (r.dataISO !== hoje || !r.hora) return;
+      const [hh, mm] = r.hora.split(':').map(Number);
+      if (isNaN(hh) || isNaN(mm)) return;
+
+      const dtInicio = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate(), hh, mm, 0);
+      const diffMin = Math.ceil((dtInicio - agora) / 60000);
+
+      if (diffMin <= ANTECEDENCIA_ALERTA_MIN && diffMin >= -1) {
+        const id = `espaco|${r.dataISO}|${r.hora}|${r.espaco}|${r.solicitante}`;
+        if (!alertasDispensados.has(id)) {
+          alertasAtivos.push({
+            id,
+            diffMin,
+            horaInicio: r.hora,
+            titulo: `Espaço às ${r.hora}`,
+            badge: r.espaco,
+            local: r.espaco,
+            solicitante: r.solicitante
+          });
+        }
+      }
+    });
+
+    const popup = document.getElementById('popupAlerta');
+    const corpo = document.getElementById('popupAlertaCorpo');
+
+    if (alertasAtivos.length === 0) {
+      popup.classList.add('oculto');
+      alertasVisiveisIds = [];
+      return;
+    }
+
+    alertasAtivos.sort((a, b) => a.diffMin - b.diffMin);
+    alertasVisiveisIds = alertasAtivos.map(a => a.id);
+
+    corpo.innerHTML = alertasAtivos.map(a => {
+      const txtTempo = a.diffMin <= 0 ? 'Começando agora!' : `Faltam ${a.diffMin} min`;
+      return `<div class="alerta-item">
+        <div class="alerta-item-cab">
+          <strong>${a.titulo}</strong>
+          <span class="alerta-tempo">${txtTempo}</span>
+        </div>
+        <div class="alerta-detalhes">
+          <strong>Item:</strong> ${a.badge}<br>
+          <strong>Local:</strong> ${a.local}<br>
+          <strong>Prof.:</strong> ${a.solicitante}
+        </div>
+      </div>`;
+    }).join('');
+
+    popup.classList.remove('oculto');
+
+    const assinaturaLote = alertasVisiveisIds.join('||');
+    if (assinaturaLote !== ultimoLoteSonoro) {
+      ultimoLoteSonoro = assinaturaLote;
+      tocarSomAlerta();
+    }
+  }
+
+  function fecharPopupAlerta() {
+    alertasVisiveisIds.forEach(id => alertasDispensados.add(id));
+    salvarDispensados();
+    document.getElementById('popupAlerta').classList.add('oculto');
+  }
 
   function alternarFiltrosMobile() {
     document.getElementById('filtrosExtras').classList.toggle('aberto');
@@ -433,6 +718,7 @@
     }
 
     renderizar();
+    verificarAlertas();
 
     if (resEquip.status === 'fulfilled' || resEsp.status === 'fulfilled') {
       const hora = new Date().toLocaleTimeString('pt-BR');
@@ -485,9 +771,21 @@
         `Notebooks livres em ${formatarISOparaBR(dataConsulta)}`;
 
       const periodos = ['1º Período', '2º Período', '3º Período', '4º Período', '5º Período', '6º Período'];
-      document.getElementById('painelPeriodos').innerHTML = periodos.map(p => {
+      document.getElementById('painelPeriodos').innerHTML = periodos.map((p, idx) => {
+        const num = idx + 1;
         const livresManha = calcularDisponiveis(dataConsulta, 'Manhã', p);
-        const livresTarde = calcularDisponiveis(dataConsulta, 'Tarde', p);
+        const temTarde = Boolean(HORARIOS_PERIODOS.tarde[num]);
+        const livresTarde = temTarde ? calcularDisponiveis(dataConsulta, 'Tarde', p) : 0;
+
+        const linhaTardeHtml = temTarde
+          ? `<div class="turno-linha">
+               <span class="turno-nome turno-tarde">Tarde:</span>
+               <span class="badge-disp ${classeBadge(livresTarde)}">${livresTarde} disp.</span>
+             </div>`
+          : `<div class="turno-linha">
+               <span class="turno-nome turno-tarde">Tarde:</span>
+               <span class="sem-aula">Sem período</span>
+             </div>`;
 
         return `<div class="periodo-card">
           <div class="titulo-periodo">${p}</div>
@@ -495,10 +793,7 @@
             <span class="turno-nome turno-manha">Manhã:</span>
             <span class="badge-disp ${classeBadge(livresManha)}">${livresManha} disp.</span>
           </div>
-          <div class="turno-linha">
-            <span class="turno-nome turno-tarde">Tarde:</span>
-            <span class="badge-disp ${classeBadge(livresTarde)}">${livresTarde} disp.</span>
-          </div>
+          ${linhaTardeHtml}
         </div>`;
       }).join('');
 
@@ -518,10 +813,12 @@
         tbody.innerHTML = filtrados.map(r => {
           const tagClass = r.dispositivo.toLowerCase().includes('ipad') ? 'tag-ipad' : 'tag-nb';
           const turnoClass = r.turno.toLowerCase().includes('manh') ? 'turno-manha' : 'turno-tarde';
+          const horaP = obterHorarioPeriodo(r.turno, r.periodo);
+          const horaTxt = horaP ? ` <small style="color:#64748b;">(${horaP})</small>` : '';
           const localHtml = r.local ? `<span class="tag-local">${r.local}</span>` : '<span style="color:#94a3b8;">—</span>';
           return `<tr>
             <td class="col-data"><strong>${r.dataBR}</strong></td>
-            <td class="col-horario"><span class="turno-nome ${turnoClass}">${r.turno}</span> • ${r.periodo}</td>
+            <td class="col-horario"><span class="turno-nome ${turnoClass}">${r.turno}</span> • ${r.periodo}${horaTxt}</td>
             <td class="col-disp"><span class="${tagClass}">${r.dispositivo}</span></td>
             <td class="col-qtd"><strong>${r.qtd} unid.</strong></td>
             <td class="col-local">${localHtml}</td>
@@ -576,6 +873,7 @@
 
   carregarDados();
   setInterval(carregarDados, INTERVALO_SEGUNDOS * 1000);
+  setInterval(verificarAlertas, 15000);
 </script>
 </body>
 </html>
