@@ -352,7 +352,7 @@
   const MESES_A_FRENTE = 2;
   const ANTECEDENCIA_ALERTA_MIN = 10;
 
-  // Horários de início de cada período
+  // Horários internos de início de cada período (apenas para disparo do alarme)
   const HORARIOS_PERIODOS = {
     manha: {
       1: '07:25',
@@ -404,7 +404,7 @@
       desbloquearAudioSilencioso();
       if (!audioCtx) return;
       const agora = audioCtx.currentTime;
-      const notas = [880, 1174.66, 880, 1174.66]; // Lá5 -> Ré6 (2x)
+      const notas = [880, 1174.66, 880, 1174.66];
       notas.forEach((freq, idx) => {
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
@@ -457,8 +457,7 @@
           alertasAtivos.push({
             id,
             diffMin,
-            horaInicio,
-            titulo: `${r.turno} • ${r.periodo} (${horaInicio})`,
+            titulo: `${r.turno} • ${r.periodo}`,
             badge: `${r.qtd} ${r.dispositivo}`,
             local: r.local || 'Não informado',
             solicitante: r.solicitante
@@ -482,7 +481,6 @@
           alertasAtivos.push({
             id,
             diffMin,
-            horaInicio: r.hora,
             titulo: `Espaço às ${r.hora}`,
             badge: r.espaco,
             local: r.espaco,
@@ -813,12 +811,10 @@
         tbody.innerHTML = filtrados.map(r => {
           const tagClass = r.dispositivo.toLowerCase().includes('ipad') ? 'tag-ipad' : 'tag-nb';
           const turnoClass = r.turno.toLowerCase().includes('manh') ? 'turno-manha' : 'turno-tarde';
-          const horaP = obterHorarioPeriodo(r.turno, r.periodo);
-          const horaTxt = horaP ? ` <small style="color:#64748b;">(${horaP})</small>` : '';
           const localHtml = r.local ? `<span class="tag-local">${r.local}</span>` : '<span style="color:#94a3b8;">—</span>';
           return `<tr>
             <td class="col-data"><strong>${r.dataBR}</strong></td>
-            <td class="col-horario"><span class="turno-nome ${turnoClass}">${r.turno}</span> • ${r.periodo}${horaTxt}</td>
+            <td class="col-horario"><span class="turno-nome ${turnoClass}">${r.turno}</span> • ${r.periodo}</td>
             <td class="col-disp"><span class="${tagClass}">${r.dispositivo}</span></td>
             <td class="col-qtd"><strong>${r.qtd} unid.</strong></td>
             <td class="col-local">${localHtml}</td>
