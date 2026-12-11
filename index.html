@@ -74,6 +74,7 @@
     tr:hover { background: #f8fafc; }
     .tag-nb { background: #dbeafe; color: #1e40af; padding: 2px 7px; border-radius: 4px; font-weight: 600; font-size: 0.8rem; }
     .tag-ipad { background: #f3e8ff; color: #6b21a8; padding: 2px 7px; border-radius: 4px; font-weight: 600; font-size: 0.8rem; }
+    .tag-local { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 2px 7px; border-radius: 4px; font-weight: 600; font-size: 0.8rem; }
     .tag-espaco { background: #fef3c7; color: #92400e; padding: 2px 8px; border-radius: 4px; font-weight: 600; font-size: 0.82rem; }
     .vazio { text-align: center; padding: 28px; color: #64748b; }
     .oculto { display: none !important; }
@@ -130,6 +131,7 @@
       td.col-disp { grid-column: 2; text-align: right; }
       td.col-horario { grid-column: 1; font-size: 0.84rem; color: #334155; font-weight: 600; }
       td.col-qtd { grid-column: 2; text-align: right; font-size: 0.86rem; }
+      td.col-local { grid-column: 1 / -1; font-size: 0.82rem; }
       td.col-prof { grid-column: 1 / -1; font-size: 0.82rem; color: #64748b; border-top: 1px dashed #e2e8f0; padding-top: 5px; margin-top: 2px; }
       td.vazio { display: block; text-align: center; padding: 20px; }
     }
@@ -177,6 +179,9 @@
         <option value="Manhã">Manhã</option>
         <option value="Tarde">Tarde</option>
       </select>
+      <select id="filtroLocal" class="grp-equip">
+        <option value="">Todos os Locais</option>
+      </select>
 
       <!-- Filtro exclusivo de Espaços -->
       <select id="filtroEspaco" class="grp-espaco oculto">
@@ -205,11 +210,12 @@
           <th>Turno / Período</th>
           <th>Dispositivo</th>
           <th>Qtd</th>
+          <th>Local</th>
           <th>Solicitante</th>
         </tr>
       </thead>
       <tbody id="corpoTabela">
-        <tr><td colspan="5" class="vazio">Carregando reservas...</td></tr>
+        <tr><td colspan="6" class="vazio">Carregando reservas...</td></tr>
       </tbody>
     </table>
   </div>
@@ -361,6 +367,15 @@
       `Período: ${formatarISOparaBR(inicioISO)} a ${formatarISOparaBR(fimISO)}`;
   }
 
+  function preencherSelectLocais() {
+    const select = document.getElementById('filtroLocal');
+    const valorAtual = select.value;
+    const unicos = [...new Set(baseReservas.map(r => r.local).filter(Boolean))].sort();
+    select.innerHTML = '<option value="">Todos os Locais</option>' +
+      unicos.map(nome => `<option value="${nome}">${nome}</option>`).join('');
+    if (unicos.includes(valorAtual)) select.value = valorAtual;
+  }
+
   function preencherSelectEspacos() {
     const select = document.getElementById('filtroEspaco');
     const valorAtual = select.value;
@@ -391,11 +406,13 @@
             periodo: String(r.periodo || '').trim(),
             dispositivo: String(r.dispositivo || '').trim(),
             qtd: Number(r.qtd) || 0,
+            local: String(r.local || '').trim(),
             solicitante: String(r.solicitante || '').replace('@maristabrasil.org', '').trim()
           };
         })
         .filter(item => item.dataISO >= inicioISO && item.dataISO <= fimISO)
         .sort((a, b) => a.dataISO.localeCompare(b.dataISO) || a.turno.localeCompare(b.turno) || a.periodo.localeCompare(b.periodo));
+      preencherSelectLocais();
     }
 
     if (resEsp.status === 'fulfilled') {
@@ -461,6 +478,7 @@
     if (abaAtual === 'equipamentos') {
       const fDisp = document.getElementById('filtroDisp').value.toLowerCase();
       const fTurno = document.getElementById('filtroTurno').value.toLowerCase();
+      const fLocal = document.getElementById('filtroLocal').value;
 
       const dataConsulta = fData || hoje;
       document.getElementById('tituloDisponibilidade').textContent =
@@ -489,21 +507,24 @@
         if (fData && r.dataISO !== fData) return false;
         if (fDisp && r.dispositivo.toLowerCase() !== fDisp) return false;
         if (fTurno && r.turno.toLowerCase() !== fTurno) return false;
+        if (fLocal && r.local !== fLocal) return false;
         return true;
       });
 
       const tbody = document.getElementById('corpoTabela');
       if (filtrados.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" class="vazio">Nenhuma reserva encontrada para os filtros selecionados.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" class="vazio">Nenhuma reserva encontrada para os filtros selecionados.</td></tr>';
       } else {
         tbody.innerHTML = filtrados.map(r => {
           const tagClass = r.dispositivo.toLowerCase().includes('ipad') ? 'tag-ipad' : 'tag-nb';
           const turnoClass = r.turno.toLowerCase().includes('manh') ? 'turno-manha' : 'turno-tarde';
+          const localHtml = r.local ? `<span class="tag-local">${r.local}</span>` : '<span style="color:#94a3b8;">—</span>';
           return `<tr>
             <td class="col-data"><strong>${r.dataBR}</strong></td>
             <td class="col-horario"><span class="turno-nome ${turnoClass}">${r.turno}</span> • ${r.periodo}</td>
             <td class="col-disp"><span class="${tagClass}">${r.dispositivo}</span></td>
             <td class="col-qtd"><strong>${r.qtd} unid.</strong></td>
+            <td class="col-local">${localHtml}</td>
             <td class="col-prof">Prof.: ${r.solicitante}</td>
           </tr>`;
         }).join('');
@@ -541,6 +562,7 @@
     document.getElementById('filtroData').value = '';
     document.getElementById('filtroDisp').value = '';
     document.getElementById('filtroTurno').value = '';
+    document.getElementById('filtroLocal').value = '';
     document.getElementById('filtroEspaco').value = '';
     renderizar();
   }
@@ -548,7 +570,7 @@
   aplicarLimitesCalendario();
   document.getElementById('filtroData').value = hojeISO();
 
-  ['filtroData', 'filtroDisp', 'filtroTurno', 'filtroEspaco'].forEach(id =>
+  ['filtroData', 'filtroDisp', 'filtroTurno', 'filtroLocal', 'filtroEspaco'].forEach(id =>
     document.getElementById(id).addEventListener('change', renderizar)
   );
 
